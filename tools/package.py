@@ -4,7 +4,7 @@
   release/skill-graph-plugin.zip   the whole plugin, committed: Claude Desktop -> plugin upload, no repo access needed
   dist/skill-graph.skill           the skill alone: claude.ai -> Settings -> Skills -> upload
 
-Claude Code installs straight from the repository (marketplace .claude-plugin/marketplace.json), no archive needed.
+Claude Code installs straight from the repository (marketplace .claude-plugin/marketplace.json -> plugins/skill-graph), no archive needed.
 --check also fails when release/skill-graph-plugin.zip differs from the sources: rebuild and commit it.
 Usage: python3 tools/package.py [--check]
 """
@@ -15,11 +15,12 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILL = os.path.join(ROOT, 'skills', 'skill-graph')
+PLUGIN = os.path.join(ROOT, 'plugins', 'skill-graph')
+SKILL = os.path.join(PLUGIN, 'skills', 'skill-graph')
 DIST = os.path.join(ROOT, 'dist')
 RELEASE_ZIP = os.path.join(ROOT, 'release', 'skill-graph-plugin.zip')
 SKIP = re.compile(r'(^|/)(__pycache__|\.pytest_cache|\.DS_Store)(/|$)|\.pyc$')
-PLUGIN_FILES = ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'README.md', 'CHANGELOG.md', 'LICENSE']
+DOC_FILES = ['README.md', 'CHANGELOG.md']  # repo root docs, copied into the zip next to the plugin files
 
 
 def load(rel):
@@ -31,7 +32,7 @@ def check():
     errs = []
     sys.path.insert(0, os.path.join(SKILL, 'scripts'))
     import scan_skills
-    fm = scan_skills.frontmatter(load('skills/skill-graph/SKILL.md'))
+    fm = scan_skills.frontmatter(load('plugins/skill-graph/skills/skill-graph/SKILL.md'))
     if fm.get('name') != 'skill-graph':
         errs.append('SKILL.md: name must be skill-graph')
     desc = fm.get('description', '')
@@ -39,7 +40,7 @@ def check():
         errs.append('SKILL.md: description must be 1..1024 characters (now %d)' % len(desc))
     if re.search(r'[<>]', desc):
         errs.append('SKILL.md: description must not contain < or > (claude.ai upload rejects it)')
-    plugin = json.loads(load('.claude-plugin/plugin.json'))
+    plugin = json.loads(load('plugins/skill-graph/.claude-plugin/plugin.json'))
     market = json.loads(load('.claude-plugin/marketplace.json'))
     if not re.match(r'^\d+\.\d+\.\d+$', plugin.get('version', '')):
         errs.append('plugin.json: version must be x.y.z')
@@ -47,7 +48,7 @@ def check():
         errs.append('marketplace.json must list exactly the plugin %s' % plugin['name'])
     if plugin['version'] not in load('CHANGELOG.md'):
         errs.append('CHANGELOG.md has no entry for %s' % plugin['version'])
-    for rel in re.findall(r'\]\((references/[^)]+)\)', load('skills/skill-graph/SKILL.md')):
+    for rel in re.findall(r'\]\((references/[^)]+)\)', load('plugins/skill-graph/skills/skill-graph/SKILL.md')):
         if not os.path.isfile(os.path.join(SKILL, rel)):
             errs.append('SKILL.md links a missing file: ' + rel)
     return errs, plugin['version']
@@ -64,8 +65,7 @@ def files_under(base):
 
 
 def plugin_entries():
-    entries = [(os.path.join(ROOT, rel), rel) for rel in PLUGIN_FILES]
-    return entries + [(p, 'skills/skill-graph/' + rel) for p, rel in files_under(SKILL)]
+    return [(os.path.join(ROOT, rel), rel) for rel in DOC_FILES] + list(files_under(PLUGIN))
 
 
 def release_stale():

@@ -78,7 +78,7 @@ Skill запускається тільки явно, сам Claude його н�
 
 ## Запуск вручну
 
-Скрипти лежать у `skills/skill-graph/scripts/`:
+Скрипти лежать у `plugins/skill-graph/skills/skill-graph/scripts/`:
 
 ```bash
 python3 scan_skills.py                    # профіль auto: середовище, де запущено
@@ -99,8 +99,8 @@ python3 tools/package.py --check           # перевірка маніфест
 python3 tools/package.py                   # release/skill-graph-plugin.zip і dist/skill-graph.skill
 ```
 
-Деталі для агента (профілі, формат даних, правила вердиктів, протокол виправлення) лежать у `skills/skill-graph/references/`.
+Деталі для агента (профілі, формат даних, правила вердиктів, протокол виправлення) лежать у `plugins/skill-graph/skills/skill-graph/references/`.
 
 ## Ліцензія
 
-MIT. Вбудовані бібліотеки (React, React Flow, dagre) теж під MIT, перелік у `skills/skill-graph/assets/vendor/THIRD-PARTY-NOTICES.md`.
+MIT. Вбудовані бібліотеки (React, React Flow, dagre) теж під MIT, перелік у `plugins/skill-graph/skills/skill-graph/assets/vendor/THIRD-PARTY-NOTICES.md`.

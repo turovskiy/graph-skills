@@ -13,6 +13,8 @@
 | `sandbox` | чат claude.ai у браузері або чат Claude Desktop з виконанням коду | `/mnt/skills/{public,user,organization,private,plugins,plugin-files}`; `examples` лише з `--include-examples` |
 | `none` | тільки явні теки | лише `--root` |
 
+Розкладку `/mnt/skills` для `sandbox` взято з вихідного skill. Вживу підтверджено лише `/mnt/skills/user` (запис сесії Claude Desktop від 2026-10-13); решту підтек перевіряй за полями `install` і `duplicates` підсумку.
+
 `--root <тека>` додає теку до будь-якого профілю (можна кілька разів). Тека може містити skills, плагіни (`.claude-plugin/plugin.json`) або бути самим плагіном. Шлях можна дати і у Windows-формі (`C:\...`), і у WSL-формі.
 
 Чому не обхід `~/.claude/plugins` цілком: там лежать каталоги маркетплейсів (не встановлене) і кожна закешована версія плагіна. Справжній перелік встановленого - лише `installed_plugins.json`.

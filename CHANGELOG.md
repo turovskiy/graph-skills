@@ -2,6 +2,18 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/), версії за [SemVer](https://semver.org/lang/uk/).
 
+## [1.3.0] - 2026-10-14
+
+### Changed
+
+- Плагін переїхав у `plugins/skill-graph/`, маркетплейс вказує на цю теку. Раніше коренем плагіна був увесь репозиторій, і при встановленні разом з ним копіювались `tests/`, `tools/`, `.session/` і сам `release/skill-graph-plugin.zip`.
+- У zip для Claude Desktop більше немає `marketplace.json`: він описує репозиторій, а не плагін.
+
+### Added
+
+- `scan_skills.py --plugin-root`: SKILL.md передає туди `${CLAUDE_PLUGIN_ROOT}`, а підсумок показує в полі `install`, де встановлено плагін і що лежить поруч. Змінну доводиться передавати аргументом, бо команди Bash агента її в оточенні не отримують (так сказано в документації Claude Code).
+- Поле `duplicates` у підсумку: кожне імʼя, знайдене кілька разів, з шляхами всіх копій. Звідси видно, звідки беруться ID на кшталт `teach@sandbox#2`.
+
 ## [1.2.2] - 2026-10-14
 
 ### Fixed

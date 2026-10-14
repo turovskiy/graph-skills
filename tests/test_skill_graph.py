@@ -1,4 +1,4 @@
-"""Tests for skills/skill-graph/scripts. Run: python3 -m unittest discover -s tests -v
+"""Tests for plugins/skill-graph/skills/skill-graph/scripts. Run: python3 -m unittest discover -s tests -v
 
 Each test builds a throwaway ~/.claude tree, runs the scripts as the user would and checks data.json / the page.
 """
@@ -12,7 +12,7 @@ import textwrap
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPTS = os.path.join(ROOT, 'skills', 'skill-graph', 'scripts')
+SCRIPTS = os.path.join(ROOT, 'plugins', 'skill-graph', 'skills', 'skill-graph', 'scripts')
 sys.path.insert(0, SCRIPTS)
 import scan_skills  # noqa: E402
 import sgenv  # noqa: E402
@@ -135,6 +135,25 @@ class ScanTest(unittest.TestCase):
         self.assertNotIn('off-skill', names)      # disabled plugin
         self.assertNotIn('foreign-skill', names)  # enabled only in another project
         self.assertTrue(any('gone@mk' in n for n in self.summary['notes']))
+
+    def test_duplicates_list_every_copy_with_its_path(self):
+        dup = self.summary['duplicates']
+        self.assertEqual(len(dup['alpha']), 2)
+        self.assertTrue(any(os.sep + '1.2.0' + os.sep in p for p in dup['alpha']))
+        self.assertNotIn('beta-tool', dup)
+
+    def test_plugin_root_reports_where_the_plugin_is_installed(self):
+        pv = os.path.join(self.fx.home, '.claude', 'plugins', 'cache', 'mk', 'plug', '1.2.0')
+        summary, _ = self.fx.scan('--plugin-root', pv)
+        inst = summary['install']
+        self.assertEqual(inst['plugin_root'], os.path.realpath(pv))
+        self.assertIn('skills', inst['around'][pv.rstrip(os.sep)])
+        self.assertIn('1.2.0', inst['around'][os.path.dirname(pv)])
+
+    def test_unsubstituted_plugin_root_is_a_note_not_a_crash(self):
+        summary, _ = self.fx.scan('--plugin-root', '${CLAUDE_PLUGIN_ROOT}')
+        self.assertIsNone(summary['install'])
+        self.assertTrue(any('not substituted' in n for n in summary['notes']))
 
     def test_personal_skills_are_own_even_with_commands_and_agents_folders(self):
         self.assertEqual(self.skills['alpha']['source'], 'own')

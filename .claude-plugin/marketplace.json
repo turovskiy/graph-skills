@@ -10,7 +10,7 @@
     {
       "name": "skill-graph",
       "description": "Дашборд і граф залежностей skills, команд і агентів з чергою проблем і завданням для агента на виправлення",
-      "source": "./"
+      "source": "./plugins/skill-graph"
     }
   ]
 }

@@ -506,6 +506,37 @@ def self_siblings(inv):
         inv.generic(parent, 'custom')
 
 
+def install_info(arg, notes):
+    """Where this plugin is installed (--plugin-root, filled from ${CLAUDE_PLUGIN_ROOT} in SKILL.md) and what sits around it."""
+    if not arg:
+        return None
+    if arg.startswith('$'):
+        notes.append('--plugin-root was not substituted: ' + arg)
+        return None
+    root = os.path.abspath(sgenv.to_local_path(arg))
+    if not os.path.isdir(root):
+        notes.append('--plugin-root not found: ' + root)
+        return None
+    around, d = {}, root
+    for _ in range(3):  # the plugin folder, the folder of installed plugins, one level above
+        try:
+            around[d] = sorted(os.listdir(d))[:60]
+        except OSError as e:
+            around[d] = 'unreadable: %s' % e.strerror
+        if os.path.dirname(d) == d:
+            break
+        d = os.path.dirname(d)
+    return dict(plugin_root=os.path.realpath(root), around=around)
+
+
+def duplicates(inv):
+    """Names found more than once, with every copy's file: the evidence for name@origin#n ids."""
+    by = {}
+    for it in inv.items:
+        by.setdefault(it['name'], []).append(it['main'])
+    return {n: sorted(ps) for n, ps in sorted(by.items()) if len(ps) > 1}
+
+
 def discover(args):
     inv = Inventory(args.include_examples)
     home = os.path.expanduser('~')
@@ -869,6 +900,7 @@ def main():
     ap.add_argument('--overrides', help='verdicts (default: <work>/overrides.json when it exists)')
     ap.add_argument('--project', help='project folder whose .claude/ is scanned (default: git root of cwd; "" to skip)')
     ap.add_argument('--include-examples', action='store_true')
+    ap.add_argument('--plugin-root', help='this plugin\'s folder, as ${CLAUDE_PLUGIN_ROOT}; reported in the summary as install')
     ap.add_argument('--snapshot', default=datetime.date.today().isoformat())
     a = ap.parse_args()
     t0 = time.time()
@@ -883,6 +915,7 @@ def main():
         sys.exit('overrides file is not a JSON object: ' + ov_path)
 
     inv, profile, project = discover(a)
+    install = install_info(a.plugin_root, inv.notes)
     if not inv.items:
         sys.exit('No skills found (profile %s). Notes: %s\nPass --root <dir> (a folder that contains skill folders with SKILL.md).'
                  % (profile, '; '.join(inv.notes) or '-'))
@@ -907,6 +940,7 @@ def main():
         agents=len(inv.agents), inactive=len(inv.inactive), links=len(res['links']), by_type=by,
         needs_verdict=dict(missing=len(res['review']['missing']), generic=len(res['review']['generic']),
                            outside=len(res['review']['outside']), link_types=len(res['unchecked'])),
+        duplicates=duplicates(inv), install=install,
         overrides=ov_path if os.path.isfile(ov_path) else None, notes=inv.notes,
         data=out, review_file=rv, seconds=round(time.time() - t0, 1)), ensure_ascii=False, indent=1))
 
