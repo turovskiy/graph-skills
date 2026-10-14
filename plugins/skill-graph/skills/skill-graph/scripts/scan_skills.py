@@ -841,6 +841,8 @@ def scan(inv, overrides, claude_code=False):
                         else:
                             review['outside'].append((frm, base, rel, clip(ln, m.start())))
         for base, (loc, brel, bp) in sorted(bundled.items()):
+            if s['source'] == 'builtin':  # Anthropic's skill: not the user's to fix
+                break
             if base in mentioned or base == '__init__.py' or loc != 'in-skill' or brel.count('/') > 1 or (frm, base) in drop:
                 continue
             if imported_elsewhere(base, bp, files):

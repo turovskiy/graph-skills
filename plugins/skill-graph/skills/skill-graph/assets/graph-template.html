@@ -626,10 +626,12 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
 
   /* ---------- problems ---------- */
   var mkLinkItem = function (prefix) { return function (l) { return { key: prefix + l.id, node: nid(l.from), edge: l.id, a: l.from, b: l.to, l: l }; }; };
+  // only skills the user can change raise problems: Anthropic's builtin skills are not theirs to fix
+  var mine = function (l) { var s = SKILLS.get(l.from); return !s || s.source !== 'builtin'; };
   var GROUPS = [
-    { key: 'broken', tone: 'bad', items: SL.filter(function (l) { return l.target_kind === 'missing' && l.type !== 'mention'; }).map(mkLinkItem('b:')) },
-    { key: 'outside', tone: 'bad', items: LINKS.filter(function (l) { return l.type === 'runs' && l.location === 'outside'; }).map(mkLinkItem('o:')) },
-    { key: 'idle', tone: 'warn', items: LINKS.filter(function (l) { return l.type === 'idle'; }).map(mkLinkItem('i:')) }
+    { key: 'broken', tone: 'bad', items: SL.filter(function (l) { return l.target_kind === 'missing' && l.type !== 'mention' && mine(l); }).map(mkLinkItem('b:')) },
+    { key: 'outside', tone: 'bad', items: LINKS.filter(function (l) { return l.type === 'runs' && l.location === 'outside' && mine(l); }).map(mkLinkItem('o:')) },
+    { key: 'idle', tone: 'warn', items: LINKS.filter(function (l) { return l.type === 'idle' && mine(l); }).map(mkLinkItem('i:')) }
   ];
   // manual-only skills are the author's choice, not a defect: shown in their own Overview section, not in the problem queue
   var MANUAL = DATA.skills.filter(function (s) { return s.invocation === 'manual'; }).sort(function (a, b) { return a.name.localeCompare(b.name); });

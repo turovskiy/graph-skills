@@ -62,6 +62,11 @@ class Fixture:
         skill(sk, 'docs', 'Looks things up.', extra_fm='disable-model-invocation: true\n')
         skill(sk, 'dotted', 'If a human must click, drive them with `scripts/hitl-loop.template.sh`.')
         write(os.path.join(sk, 'dotted', 'scripts', 'hitl-loop.template.sh'), 'echo hi\n')
+        # an Anthropic builtin synced into the account: its findings are not the user's to fix
+        acc = os.path.join(sk, 'synced', 'org_user')
+        write(os.path.join(acc, 'manifest.json'), '{"skills": [{"name": "pdfx", "creatorType": "anthropic", "enabled": true}]}')
+        skill(acc, 'pdfx', 'Fill forms.')
+        write(os.path.join(acc, 'pdfx', 'scripts', 'lonely.py'), 'print(1)\n')
         # BOM + CRLF + folded description
         write(os.path.join(sk, 'crlf-skill', 'SKILL.md'), '\ufeff---\r\nname: crlf-skill\r\ndescription: >-\r\n  folded\r\n  text\r\n---\r\nbody\r\n')
         write(os.path.join(c, 'commands', 'wrap-up.md'), '---\ndescription: wrap\n---\nCall the `alpha` skill.\n')
@@ -140,6 +145,10 @@ class ScanTest(unittest.TestCase):
 
     def test_script_name_with_inner_dot_counts_as_mentioned(self):
         self.assertEqual(link(self.data, 'dotted', 'hitl-loop.template.sh')['type'], 'runs')
+
+    def test_builtin_skill_scripts_are_not_reported_unmentioned(self):
+        self.assertEqual(self.skills['pdfx']['source'], 'builtin')
+        self.assertIsNone(link(self.data, 'pdfx', 'lonely.py'))
 
     def test_duplicates_list_every_copy_with_its_path(self):
         dup = self.summary['duplicates']

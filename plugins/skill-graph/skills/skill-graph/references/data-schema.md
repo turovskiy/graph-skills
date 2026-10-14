@@ -65,7 +65,7 @@
 
 `build_graph.py` відхиляє дані, де `to` зв'язку типу `skill` не є skill, `to` типу `agent` немає в `agents`, `missing` вказує на встановлений skill або `id` не дорівнює `from>to`.
 
-Черга проблем на сторінці рахується з цих полів:
+Черга проблем на сторінці рахується з цих полів, лише для skills з `source ≠ builtin` (вбудовані skills Anthropic користувач не змінює):
 
 - биті посилання: `target_kind = missing` і `type ≠ mention`;
 - скрипти поза папкою: `type = runs` і `location = outside`;

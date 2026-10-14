@@ -2,6 +2,12 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/), версії за [SemVer](https://semver.org/lang/uk/).
 
+## [1.4.2] - 2026-10-14
+
+### Fixed
+
+- Вбудовані skills Anthropic (наприклад, `pdf`) більше не дають проблем. Їхні биті посилання, скрипти поза папкою і скрипти без згадки не входять у чергу: користувач не може змінити ці skills. У Claude Desktop через це в «Скриптах без згадки» стояли `check_fillable_fields.py` і `create_validation_image.py` зі skill `pdf`.
+
 ## [1.4.1] - 2026-10-14
 
 ### Fixed
