@@ -12,7 +12,7 @@ description: "Граф залежностей і аудит встановлен
 
 Skill запускається лише явно: `/skill-graph:skill-graph` (`disable-model-invocation: true`). Якщо аргументи починаються з «Перевір і виправ проблеми зі skills» / «Verify and fix the skill problems» - це завдання, скопійоване зі сторінки, переходь одразу до розділу «Виправлення проблем».
 
-Скрипти: `${CLAUDE_PLUGIN_ROOT}/skills/skill-graph/scripts` - далі `$SG`. Перед першим запуском задай `SG='<цей шлях>'` (одинарні лапки: у Windows-шляху є \) у тій самій команді, де запускаєш скрипт. Не складай шлях з імені skill (`skill-graph:skill-graph` - не тека). Якщо змінну не підставлено (у шляху лишився сам текст `${CLAUDE_PLUGIN_ROOT}`) або теки немає на диску - так буває, коли skill завантажено окремим `.skill`, - знайди її:
+Скрипти: `${CLAUDE_PLUGIN_ROOT}/skills/skill-graph/scripts` - далі `$SG`. Перед першим запуском задай `SG='<цей шлях>'` (одинарні лапки: у Windows-шляху є \) у тій самій команді, де запускаєш скрипт. Не складай шлях з імені skill (`skill-graph:skill-graph` - не тека). Якщо шлях вище починається зі знака долара, а не з `/` чи букви диска, або теки немає на диску - так буває, коли skill завантажено окремим `.skill`, - знайди її:
 
 ```bash
 find /mnt/skills ~/.claude -path '*skill-graph/scripts/scan_skills.py' 2>/dev/null
