@@ -2,6 +2,14 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/), версії за [SemVer](https://semver.org/lang/uk/).
 
+## [1.2.0] - 2026-10-14
+
+### Changed
+
+- Skill запускається лише явно: `disable-model-invocation: true`, команда `/skill-graph:skill-graph`. Фрази на кшталт «побудуй граф моїх skills» його більше не підхоплюють.
+- Завдання, скопійоване зі сторінки, починається з `/skill-graph:skill-graph`, тож після вставки в чат skill запускається сам.
+- Zip плагіна для Claude Desktop лежить у репозиторії: `release/skill-graph-plugin.zip`. `tools/package.py --check` падає, якщо zip відстав від коду.
+
 ## [1.1.0] - 2026-10-14
 
 ### Added

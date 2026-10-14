@@ -668,8 +668,8 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
   }
   function taskText(items) {
     var uk = LANG === 'uk', L = [];
-    L.push(uk ? 'Перевір і виправ проблеми зі skills, знайдені на сторінці skill-graph (знімок ' + SNAP + ').'
-              : 'Verify and fix the skill problems found on the skill-graph page (snapshot ' + SNAP + ').');
+    L.push(uk ? '/skill-graph:skill-graph Перевір і виправ проблеми зі skills, знайдені на сторінці skill-graph (знімок ' + SNAP + ').'
+              : '/skill-graph:skill-graph Verify and fix the skill problems found on the skill-graph page (snapshot ' + SNAP + ').');
     L.push(uk ? 'Якщо встановлено skill skill-graph, працюй за його протоколом references/fix-protocol.md. Коротко:'
               : 'If the skill-graph skill is installed, follow its references/fix-protocol.md. In short:');
     L.push(uk ? '1. Спершу підтверди кожну проблему в живих файлах: відкрий файл, знайди рядок-доказ (рядок міг зсунутися - шукай за текстом), перевір, що проблема досі є і що це не хибний збіг евристики.'

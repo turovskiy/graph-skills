@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Check the plugin and build the upload archives into dist/.
 
-  dist/skill-graph.skill               the skill alone: claude.ai / Claude Desktop -> Settings -> Skills -> upload
-  dist/skill-graph-plugin-<ver>.zip    the whole plugin: Claude Desktop -> plugin upload
+  release/skill-graph-plugin.zip   the whole plugin, committed: Claude Desktop -> plugin upload, no repo access needed
+  dist/skill-graph.skill           the skill alone: claude.ai -> Settings -> Skills -> upload
 
 Claude Code installs straight from the repository (marketplace .claude-plugin/marketplace.json), no archive needed.
+--check also fails when release/skill-graph-plugin.zip differs from the sources: rebuild and commit it.
 Usage: python3 tools/package.py [--check]
 """
 import json
@@ -16,6 +17,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(ROOT, 'skills', 'skill-graph')
 DIST = os.path.join(ROOT, 'dist')
+RELEASE_ZIP = os.path.join(ROOT, 'release', 'skill-graph-plugin.zip')
 SKIP = re.compile(r'(^|/)(__pycache__|\.pytest_cache|\.DS_Store)(/|$)|\.pyc$')
 PLUGIN_FILES = ['.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'README.md', 'CHANGELOG.md', 'LICENSE']
 
@@ -61,6 +63,24 @@ def files_under(base):
                 yield p, rel
 
 
+def plugin_entries():
+    entries = [(os.path.join(ROOT, rel), rel) for rel in PLUGIN_FILES]
+    return entries + [(p, 'skills/skill-graph/' + rel) for p, rel in files_under(SKILL)]
+
+
+def release_stale():
+    if not os.path.isfile(RELEASE_ZIP):
+        return 'release/skill-graph-plugin.zip is missing'
+    want = {}
+    for src, arc in plugin_entries():
+        with open(src, 'rb') as f:
+            want[arc] = f.read()
+    with zipfile.ZipFile(RELEASE_ZIP) as z:
+        have = {n: z.read(n) for n in z.namelist()}
+    if have != want:
+        return 'release/skill-graph-plugin.zip is out of date: run python3 tools/package.py and commit it'
+
+
 def write_zip(path, entries):
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
         for src, arc in entries:
@@ -72,16 +92,17 @@ def main():
     if errs:
         sys.exit('package check failed:\n  ' + '\n  '.join(errs))
     if '--check' in sys.argv:
+        stale = release_stale()
+        if stale:
+            sys.exit('package check failed:\n  ' + stale)
         print('ok', version)
         return
     os.makedirs(DIST, exist_ok=True)
     skill_zip = os.path.join(DIST, 'skill-graph.skill')
     write_zip(skill_zip, [(p, 'skill-graph/' + rel) for p, rel in files_under(SKILL)])
-    plugin_zip = os.path.join(DIST, 'skill-graph-plugin-%s.zip' % version)
-    entries = [(os.path.join(ROOT, rel), rel) for rel in PLUGIN_FILES]
-    entries += [(p, 'skills/skill-graph/' + rel) for p, rel in files_under(SKILL)]
-    write_zip(plugin_zip, entries)
-    for p in (skill_zip, plugin_zip):
+    os.makedirs(os.path.dirname(RELEASE_ZIP), exist_ok=True)
+    write_zip(RELEASE_ZIP, plugin_entries())
+    for p in (skill_zip, RELEASE_ZIP):
         print('%s  %d KB' % (os.path.relpath(p, ROOT), os.path.getsize(p) // 1024))
 
 

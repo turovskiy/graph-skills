@@ -5,7 +5,7 @@
 - **Огляд**: скільки skills і звідки вони, які проблеми знайдено, каталог з пошуком.
 - **Залежності**: граф "хто кого викликає, радить чи згадує", черга проблем і доказ для кожної (файл, рядок, цитата).
 
-Біля кожної проблеми є кнопка "Скопіювати завдання для агента". Вставляєте текст у чат, і Claude спершу перевіряє проблему в живих файлах, а потім виправляє її або пропонує варіанти.
+Біля кожної проблеми є кнопка "Скопіювати завдання для агента". Текст починається з `/skill-graph:skill-graph`, тож вставляєте його в чат, і Claude спершу перевіряє проблему в живих файлах, а потім виправляє її або пропонує варіанти.
 
 Проблеми, які шукає плагін:
 
@@ -30,35 +30,41 @@
 
 ### Claude Code (WSL, Linux, macOS, Windows)
 
+Репозиторій приватний, тому Claude Code має бачити GitHub під вашим акаунтом: досить `gh auth login` або налаштованого git credential helper.
+
 1. Додайте маркетплейс з цього репозиторію:
 
    ```
-   /plugin marketplace add turovskiy/graph-skills
+   claude plugin marketplace add turovskiy/graph-skills
    ```
-
-   Для локальної копії замість GitHub дайте шлях до теки репозиторію.
 
 2. Встановіть плагін:
 
    ```
-   /plugin install skill-graph@graph-skills
+   claude plugin install skill-graph@graph-skills
    ```
 
-3. Перезапустіть Claude Code, щоб skill підхопився.
+3. Перезапустіть Claude Code.
 
-Для WSL і Windows плагін встановлюється окремо: це два різні Claude Code зі своїми `~/.claude`.
+Те саме можна зробити зсередини сесії: `/plugin marketplace add ...` і `/plugin install ...`. WSL і Windows - два окремі Claude Code зі своїми `~/.claude`, тому плагін ставиться в кожен окремо.
 
-### Claude Desktop і claude.ai
+Оновлення після нового push: `claude plugin marketplace update graph-skills`, потім `claude plugin update skill-graph@graph-skills`.
 
-1. Зберіть архіви: `python3 tools/package.py`. У теці `dist/` зʼявляться `skill-graph.skill` і `skill-graph-plugin-<версія>.zip`.
-2. Завантажте `skill-graph.skill` у налаштуваннях акаунта Claude, розділ Skills. Skill стане доступним і в claude.ai, і в Claude Desktop.
-3. Замість окремого skill можна завантажити в Claude Desktop zip плагіна, так само як інші власні плагіни.
+### Claude Desktop
+
+Доступ до репозиторію не потрібен: zip плагіна лежить у самому репозиторії.
+
+1. Візьміть файл `release/skill-graph-plugin.zip`.
+2. У Claude Desktop завантажте його як власний плагін, так само як інші плагіни з zip.
+3. Якщо в акаунті вже є окремий skill `skill-graph` (стара версія, завантажена як `.skill`), вимкніть або видаліть його, щоб не було двох копій.
+
+Для claude.ai у браузері є окремий архів лише зі skill: `python3 tools/package.py` кладе його в `dist/skill-graph.skill`, а завантажується він у налаштуваннях акаунта, розділ Skills.
 
 Потрібен Python 3.8 або новіший, сторонні пакети не потрібні. На Windows замість `python3` використовуйте `py -3` або `python`, бо `python3` там часто відкриває Microsoft Store.
 
 ## Як користуватись
 
-Попросіть Claude: "побудуй граф моїх skills", "що зламається, якщо видалю skill X", "знайди биті посилання в скілах" або "map my skills". Далі він сам:
+Skill запускається тільки явно, сам Claude його не підхопить (`disable-model-invocation: true`). Наберіть `/skill-graph:skill-graph` і, якщо треба, уточнення: `/skill-graph:skill-graph що зламається, якщо видалю skill X`. Далі Claude сам:
 
 1. Сканує skills вашого середовища (5-25 секунд, з `/mnt/c` довше).
 2. Переглядає сумнівні збіги й записує вердикти в `overrides.json`. Евристики плутають CSS-властивості, назви пакетів і приклади з іменами skills, тому без цього кроку на сторінці були б хибні тривоги.
@@ -90,7 +96,7 @@ python3 open_page.py                      # відкрити в браузері
 ```bash
 python3 -m unittest discover -s tests -v   # тести на фікстурах
 python3 tools/package.py --check           # перевірка маніфестів і SKILL.md
-python3 tools/package.py                   # архіви в dist/
+python3 tools/package.py                   # release/skill-graph-plugin.zip і dist/skill-graph.skill
 ```
 
 Деталі для агента (профілі, формат даних, правила вердиктів, протокол виправлення) лежать у `skills/skill-graph/references/`.
