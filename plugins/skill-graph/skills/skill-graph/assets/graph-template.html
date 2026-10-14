@@ -478,7 +478,6 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
       fix_broken: 'Заміни {to} у {file} на встановлений skill або прибери посилання. Якщо skill потрібен, встанови його.',
       fix_outside: 'Поклади {to} у папку skill (наприклад, scripts/) і запускай звідти. Або опиши в SKILL.md, звідки цей файл береться.',
       fix_idle: 'Опиши в SKILL.md, коли запускати {to}. Якщо це модуль, який імпортує інший скрипт, проблеми немає. Якщо ні, файл можна прибрати.',
-      fix_manual: 'У frontmatter стоїть disable-model-invocation: true. Так задумано, якщо skill має запускатися тільки вручну. Інакше прибери цей рядок, і Claude викликатиме skill за описом.',
       fix_isolated: 'Самодостатній skill без посилань. Це нормально, але перевір, чи немає іншого skill з тією ж задачею, з яким їх варто злити.',
       t_call: 'викликає', t_recommend: 'радить', t_mention: 'згадує', t_runs: 'запускає', t_idle: 'не згадано',
       v_call: 'викликає', v_recommend: 'радить', v_mention: 'згадує', v_runs: 'запускає', v_idle: 'містить без згадки',
@@ -534,7 +533,6 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
       fix_broken: 'Replace {to} in {file} with an installed skill or remove the reference. If the skill is needed, install it.',
       fix_outside: 'Put {to} in the skill folder (for example scripts/) and run it from there, or document in SKILL.md where the file comes from.',
       fix_idle: 'Say in SKILL.md when to run {to}. If another script imports it as a module, nothing is wrong. If not, the file can go.',
-      fix_manual: 'The frontmatter has disable-model-invocation: true. That is right if the skill should only run by hand. Otherwise remove the line and Claude will invoke the skill from its description.',
       fix_isolated: 'A self-contained skill with no references. That is fine, but check whether another skill does the same job and the two should merge.',
       t_call: 'calls', t_recommend: 'recommends', t_mention: 'mentions', t_runs: 'runs', t_idle: 'not mentioned',
       v_call: 'calls', v_recommend: 'recommends', v_mention: 'mentions', v_runs: 'runs', v_idle: 'ships without mentioning',
@@ -631,10 +629,10 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
   var GROUPS = [
     { key: 'broken', tone: 'bad', items: SL.filter(function (l) { return l.target_kind === 'missing' && l.type !== 'mention'; }).map(mkLinkItem('b:')) },
     { key: 'outside', tone: 'bad', items: LINKS.filter(function (l) { return l.type === 'runs' && l.location === 'outside'; }).map(mkLinkItem('o:')) },
-    { key: 'idle', tone: 'warn', items: LINKS.filter(function (l) { return l.type === 'idle'; }).map(mkLinkItem('i:')) },
-    { key: 'manual', tone: 'warn', items: DATA.skills.filter(function (s) { return s.invocation === 'manual'; }).sort(function (a, b) { return a.name.localeCompare(b.name); })
-        .map(function (s) { return { key: 'm:' + s.name, node: nid(s.name), a: s.name }; }) }
+    { key: 'idle', tone: 'warn', items: LINKS.filter(function (l) { return l.type === 'idle'; }).map(mkLinkItem('i:')) }
   ];
+  // manual-only skills are the author's choice, not a defect: shown in their own Overview section, not in the problem queue
+  var MANUAL = DATA.skills.filter(function (s) { return s.invocation === 'manual'; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   var ISO_SET = new Set(ISOLATED.map(function (s) { return s.name; }));
   var GROUP = new Map(GROUPS.map(function (g) { return [g.key, g]; }));
   var ISSUE = new Map(), ISSUES_OF = new Map();
@@ -1302,6 +1300,12 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
               h('button', { type: 'button', className: 'btn small', onClick: function () { p.openGroup(g.items[0]); } }, t('ovOpen')),
               h(TaskBox, { compact: true, items: g.items, label: t('taskGroup', { n: g.items.length }) })) : null);
         })) : h('p', { className: 'none' }, t('ovNoProblems'))),
+      MANUAL.length ? h('section', { className: 'card' },
+        h('h2', null, t('g_manual'), ' ', h('span', { className: 'sub' }, MANUAL.length)),
+        h('p', { className: 'sub' }, t('g_manual_why')),
+        h('div', { className: 'fchips' }, MANUAL.map(function (s) {
+          return h('button', { key: s.name, type: 'button', className: 'fchip', onClick: function () { p.openNode(nid(s.name)); } }, '/' + s.name);
+        }))) : null,
       h('div', { className: 'two' },
         h('section', { className: 'card' },
           h('h2', null, t('ovSources')), h('p', { className: 'sub' }, t('ovSourcesSub')),
