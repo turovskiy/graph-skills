@@ -113,6 +113,16 @@ def script_tags(keys, cdn):
     return '\n'.join(out)
 
 
+def artifact_body(html):
+    """The Artifact tool wraps the page in its own doctype/head/body with charset and viewport metas; a second
+    document skeleton inside it would nest. Keep everything else (title first, styles, scripts) in order."""
+    drop = re.compile(r'^\s*(<!doctype html>|<html[^>]*>|</html>|<head>|</head>|<body>|</body>|<meta charset="utf-8">|'
+                      r'<meta name="viewport"[^>]*>)\s*$', re.I)
+    lines = [ln for ln in html.split('\n') if not drop.match(ln)]
+    title = next(i for i, ln in enumerate(lines) if ln.startswith('<title>'))
+    return '\n'.join([lines[title]] + lines[:title] + lines[title + 1:])
+
+
 def fill(tpl, placeholder, value):
     if tpl.count(placeholder) != 1:
         sys.exit('template placeholder %s found %d times, expected 1' % (placeholder, tpl.count(placeholder)))
@@ -130,11 +140,13 @@ def main():
     ap.add_argument('--title', default='skillgraph')
     ap.add_argument('--dashboard-url', default='')
     ap.add_argument('--cdn', action='store_true', help='load the libraries from pinned CDNs with SRI instead of inlining them')
+    ap.add_argument('--artifact', action='store_true',
+                    help='page body for the Artifact tool, which wraps it in its own document (default out: skill-graph-artifact.html)')
     a = ap.parse_args()
 
     work = os.path.abspath(a.work or sgenv.default_work_dir())
     data_path = os.path.abspath(a.data or os.path.join(work, 'data.json'))
-    out = os.path.abspath(a.out or os.path.join(os.path.dirname(data_path), 'skill-graph.html'))
+    out = os.path.abspath(a.out or os.path.join(os.path.dirname(data_path), 'skill-graph-artifact.html' if a.artifact else 'skill-graph.html'))
     if a.dashboard_url and not re.match(r'^https?://', a.dashboard_url):
         sys.exit('--dashboard-url must start with http:// or https://')
     try:
@@ -158,6 +170,8 @@ def main():
     html = fill(html, '/*RFCSS*/', rfcss)
     html = fill(html, '<!--SG:VENDOR-REACT-->', script_tags(['react', 'react-dom'], a.cdn))
     html = fill(html, '<!--SG:VENDOR-FLOW-->', script_tags(['xyflow', 'dagre'], a.cdn))
+    if a.artifact:
+        html = artifact_body(html)
     html = fill(html, '/*DATA*/', payload)  # last: the data must not be scanned for placeholders
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
@@ -165,7 +179,7 @@ def main():
 
     links = d['links']
     print(json.dumps({
-        'out': out, 'bytes': len(html.encode('utf-8')), 'libraries': 'cdn' if a.cdn else 'inline',
+        'out': out, 'bytes': len(html.encode('utf-8')), 'libraries': 'cdn' if a.cdn else 'inline', 'artifact': a.artifact,
         'profile': d.get('profile', ''), 'skills': len(d['skills']), 'links': len(links),
         'broken': sum(1 for l in links if l['target_kind'] == 'missing' and l['type'] != 'mention'),
         'broken_inactive': sum(1 for l in links if l['target_kind'] == 'missing' and l['type'] != 'mention' and l.get('note')),

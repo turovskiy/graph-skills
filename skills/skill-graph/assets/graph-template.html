@@ -43,6 +43,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   --hub: #2f6fed;
   --root-line: #6f8fc4;
   --agent-bg: #2a2340;
+  --missing-bg: #2c1a1c;
   --c-agent: #b597ff;
   --c-bad: #ff6f63;
   --c-focus: #ffd166;
@@ -296,11 +297,12 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
 .node__meta .bad { color: var(--c-bad); }
 .node[data-role="hub"] { background: var(--hub); border-color: #5b8ef5; color: #fff; }
 .node[data-role="hub"] .node__meta { color: #dbe6ff; }
-.node[data-role="root"] { background: var(--canvas-2); border-color: var(--root-line); }
-.node[data-role="isolated"] { background: transparent; border-style: dashed; border-color: var(--on-canvas-3); }
+/* every card is opaque (edges and the dot grid must not show through); roles differ by border, not by fill */
+.node[data-role="root"] { border-color: var(--root-line); }
+.node[data-role="isolated"] { border-style: dashed; border-color: var(--on-canvas-3); }
 .node[data-kind="Агент"] { background: var(--agent-bg); border-color: var(--c-agent); }
 .node[data-kind="Агент"] .node__meta { color: var(--c-agent); }
-.node[data-kind="Відсутній skill"] { background: transparent; border: 1.5px dashed var(--c-bad); color: var(--c-bad); }
+.node[data-kind="Відсутній skill"] { background: var(--missing-bg); border: 1.5px dashed var(--c-bad); color: var(--c-bad); }
 .node[data-kind="Відсутній skill"] .node__meta { color: var(--c-bad); }
 .node[data-kind="Скрипт"] { padding: 4px 9px; border-radius: 5px; background: var(--canvas-2); border-color: var(--on-canvas-4); }
 .node[data-kind="Скрипт"] .node__label { font-size: 11.5px; font-weight: 400; color: var(--on-canvas-2); }
@@ -1470,10 +1472,10 @@ table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-so
       legend ? h('div', { className: 'legend-body', id: 'sg-legend' },
         h('h3', null, t('lgCards')),
         h('div', null, h('span', { className: 'sw', style: { background: COL['--hub'] } }), t('lgHub')),
-        h('div', null, h('span', { className: 'sw', style: { border: '1px solid ' + css('--root-line') } }), t('lgRoot')),
-        h('div', null, h('span', { className: 'sw', style: { border: '1px dashed ' + css('--on-canvas-3') } }), t('lgIso')),
+        h('div', null, h('span', { className: 'sw', style: { background: css('--node'), border: '1px solid ' + css('--root-line') } }), t('lgRoot')),
+        h('div', null, h('span', { className: 'sw', style: { background: css('--node'), border: '1px dashed ' + css('--on-canvas-3') } }), t('lgIso')),
         h('div', null, h('span', { className: 'sw', style: { background: css('--agent-bg'), border: '1px solid ' + COL['--c-agent'] } }), t('lgAgent')),
-        h('div', null, h('span', { className: 'sw', style: { border: '1.5px dashed ' + COL['--c-bad'] } }), t('lgMissing')),
+        h('div', null, h('span', { className: 'sw', style: { background: css('--missing-bg'), border: '1.5px dashed ' + COL['--c-bad'] } }), t('lgMissing')),
         h('div', null, h('span', { className: 'sw', style: { border: '1px dashed ' + COL['--c-in'] } }), t('lgOutside')),
         h('h3', null, t('lgLinks')),
         ['call', 'recommend', 'mention', 'runs'].map(function (k) { return h('div', { key: k }, h(EdgeSwatch, { k: k }), t('k_' + k)); }),

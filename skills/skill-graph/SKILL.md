@@ -45,7 +45,7 @@ python3 scripts/build_graph.py --lang uk
 
 ## 5. Віддай
 
-- Є інструмент `Artifact` - опублікуй `skill-graph.html` як артефакт (icon `graph`, опис одним реченням).
+- Є інструмент `Artifact` - збери ще раз з `--artifact` (без власного doctype/head/body: артефакт обгортає сторінку сам) і опублікуй `skill-graph-artifact.html` (icon `graph`, опис одним реченням).
 - Claude Code у терміналі чи вкладці Code в Claude Desktop - `python3 scripts/open_page.py`: у WSL сторінка відкриється в браузері Windows, на Windows, macOS і Linux - у браузері за замовчуванням. Без GUI скрипт лише друкує шлях.
 - Пісочниця без `Artifact` - віддай файл (`present_files`, `SendUserFile`) або поклади його в `/mnt/user-data/outputs`.
 

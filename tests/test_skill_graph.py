@@ -200,13 +200,13 @@ class OverridesTest(unittest.TestCase):
         fx = Fixture()
         try:
             _, data = fx.scan()
-            ov = {'missing_drop': ['ghost-helper'], 'drop': [['alpha', 'docs']], 'keep': [['alpha', 'outside-tool.sh']],
-                  'retype': {'alpha>beta-tool': 'call'}}
+            ov = {'missing_drop': ['ghost-helper'], 'keep': [['alpha', 'outside-tool.sh']],
+                  'retype': {'alpha>beta-tool': 'call', 'alpha>docs': 'mention'}}  # a retyped generic match is decided too
             ov['keep'] += [[l['from'], l['to']] for l in data['links'] if l['target_kind'] in ('skill', 'agent', 'missing')]
             write(os.path.join(fx.work, 'overrides.json'), json.dumps(ov))
             summary, data = fx.scan()  # picked up from the work folder without --overrides
             self.assertIsNone(link(data, 'alpha', 'ghost-helper'))
-            self.assertIsNone(link(data, 'alpha', 'docs'))
+            self.assertEqual(link(data, 'alpha', 'docs')['type'], 'mention')
             self.assertEqual(link(data, 'alpha', 'beta-tool')['type'], 'call')
             self.assertEqual(summary['needs_verdict'], {'missing': 0, 'generic': 0, 'outside': 0, 'link_types': 0})
         finally:
@@ -242,6 +242,17 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(json.loads(data)['links'][0]['evidence'], 'tricky </script><!-- <script> text')
         for ph in ('/*TITLE*/', '/*RFCSS*/', '/*DATA*/', '<!--SG:'):
             self.assertNotIn(ph, html)
+
+    def test_artifact_body_has_no_document_skeleton(self):
+        r = self.fx.run('build_graph.py', '--work', self.fx.work, '--artifact')
+        out = json.loads(r.stdout)['out']
+        self.assertTrue(out.endswith('skill-graph-artifact.html'))
+        with open(out, encoding='utf-8') as f:
+            html = f.read()
+        self.assertTrue(html.startswith('<title>'))
+        for tag in ('<!doctype', '<html', '<head>', '</head>', '<body>', '</body>', '</html>'):
+            self.assertNotIn(tag, html.lower())
+        self.assertIn('<div id="root"></div>', html)
 
     def test_cdn_page_pins_versions_with_sri(self):
         out = os.path.join(self.fx.work, 'cdn.html')

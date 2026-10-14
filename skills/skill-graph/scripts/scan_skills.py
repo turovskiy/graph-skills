@@ -722,7 +722,7 @@ def scan(inv, overrides, claude_code=False):
                         add(frm, tid, typ, kind, rel, clip(ln, start), line=lno, src=p)
                         if generic:
                             row = (frm, tid, rel, clip(ln, start))
-                            if (frm, tid) in keep or (frm, tid) in drop:
+                            if (frm, tid) in keep or (frm, tid) in drop or frm + '>' + tid in retype:
                                 decided['generic'] += 1
                             else:
                                 review['generic'].append(row)
