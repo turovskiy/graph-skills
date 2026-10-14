@@ -2,6 +2,12 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/), версії за [SemVer](https://semver.org/lang/uk/).
 
+## [1.4.1] - 2026-10-14
+
+### Fixed
+
+- Скрипт з крапкою в імені (`hitl-loop.template.sh`) не розпізнавався як згадка, тому потрапляв у «Скрипти без згадки», хоча SKILL.md його називає.
+
 ## [1.4.0] - 2026-10-14
 
 ### Changed

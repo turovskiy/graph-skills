@@ -1,7 +1,7 @@
 {
   "name": "skill-graph",
   "description": "Дашборд і граф залежностей встановлених skills, команд і агентів Claude з чергою проблем і готовим завданням для агента на виправлення. Claude Code (WSL, Windows, macOS, Linux), Claude Desktop, claude.ai.",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": {
     "name": "Oleksii Turovskyi",
     "url": "https://github.com/turovskiy"

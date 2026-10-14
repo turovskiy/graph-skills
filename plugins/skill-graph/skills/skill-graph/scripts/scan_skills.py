@@ -64,7 +64,7 @@ NOT_A_SKILL = re.compile(r'(data|aria|ease|min|max|seo|geo|aeo|margin|padding|bo
                          r'contain|content|will|stroke|fill|object|pointer|touch|user-select|backdrop|filter|list-style|'
                          r'outline|counter|page-break|break|hyphens|tab-size|vertical|writing|cc|address|same|isolate|allow)-')
 EXEC_CUE = re.compile(r'(?:\b(?:bash|sh|zsh|python3?|py|node|npx|tsx|ts-node|deno|bun|pwsh|powershell|php|ruby|uv run|wp eval-file|source)\s+(?:-\S+\s+)*[\w./$~{}<>-]*$)|(?:\./|-File\s+|&\s*)[\w./-]*$|(?:запусти|запускай|виконай|прожени|run|execute)\s+`?[\w./<>-]*$', re.I)
-SCRIPT_TOK = re.compile(r'(?<![\w@.-])((?:[\w.<>${}-]+/)*[\w-]+\.(?:' + SCRIPT_EXT + r'))(?![\w.-])')
+SCRIPT_TOK = re.compile(r'(?<![\w@.-])((?:[\w.<>${}-]+/)*[\w-]+(?:\.[\w-]+)*\.(?:' + SCRIPT_EXT + r'))(?![\w.-])')  # hitl-loop.template.sh
 VERSION_DIR = re.compile(r'^(v?\d+(\.\d+)*([-+.][\w.]+)?|[0-9a-f]{7,40})$')
 # priority for owning a bare name when several items share it (Claude Code: personal beats project; plugins are namespaced)
 ORIGIN_RANK = {'personal': 0, 'project': 1, 'custom': 2, 'synced': 3, 'account': 3, 'sandbox': 3, 'plugin': 5}
