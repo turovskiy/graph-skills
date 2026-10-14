@@ -12,12 +12,18 @@ description: "Граф залежностей і аудит встановлен
 
 Skill запускається лише явно: `/skill-graph:skill-graph` (`disable-model-invocation: true`). Якщо аргументи починаються з «Перевір і виправ проблеми зі skills» / «Verify and fix the skill problems» - це завдання, скопійоване зі сторінки, переходь одразу до розділу «Виправлення проблем».
 
-Скрипти лежать у `scripts/` цієї теки (шлях до неї показано під час завантаження skill). Python 3.8+, лише стандартна бібліотека. Запуск: `python3`; на Windows - `py -3` або `python` (там `python3` часто відкриває Microsoft Store).
+Скрипти: `${CLAUDE_PLUGIN_ROOT}/skills/skill-graph/scripts` - далі `$SG`. Перед першим запуском задай `SG='<цей шлях>'` (одинарні лапки: у Windows-шляху є \) у тій самій команді, де запускаєш скрипт. Не складай шлях з імені skill (`skill-graph:skill-graph` - не тека). Якщо змінну не підставлено (у шляху лишився сам текст `${CLAUDE_PLUGIN_ROOT}`) або теки немає на диску - так буває, коли skill завантажено окремим `.skill`, - знайди її:
+
+```bash
+find /mnt/skills ~/.claude -path '*skill-graph/scripts/scan_skills.py' 2>/dev/null
+```
+
+Python 3.8+, лише стандартна бібліотека. Запуск: `python3`; на Windows - `py -3` або `python` (там `python3` часто відкриває Microsoft Store).
 
 ## 1. Скануй
 
 ```bash
-python3 scripts/scan_skills.py [--profile auto|code|windows|desktop|sandbox] [--root <тека>]
+python3 "$SG/scan_skills.py" [--profile auto|code|windows|desktop|sandbox] [--root <тека>]
 ```
 
 `auto` вибирає середовище сам: пісочниця claude.ai чи чату Claude Desktop (`/mnt/skills`) - `sandbox`, інакше `code` (Claude Code цієї ОС: `~/.claude`, встановлені плагіни, `.claude/` поточного проєкту). Інші профілі - коли користувач питає про інше середовище: `windows` - Claude Code Windows-користувача, прочитаний з WSL; `desktop` - skills акаунта Claude, як їх синхронізує Claude Desktop. Таблиця шляхів і що робити, коли щось не знайдено, - у [references/environments.md](references/environments.md).
@@ -35,7 +41,7 @@ python3 scripts/scan_skills.py [--profile auto|code|windows|desktop|sandbox] [--
 ## 3. Збери сторінку
 
 ```bash
-python3 scripts/build_graph.py --lang uk
+python3 "$SG/build_graph.py" --lang uk
 ```
 
 `--lang` - мова користувача (`uk` або `en`). Бібліотеки вбудовуються у файл, тож сторінка відкривається офлайн, з `\\wsl.localhost` і як артефакт; `--cdn` натомість тягне їх із cdnjs і jsDelivr з SRI (менший файл, потрібна мережа). `--title` змінює назву в шапці, `--dashboard-url` додає посилання на інший дашборд. Скрипт звіряє `data.json` зі схемою ([references/data-schema.md](references/data-schema.md)) і зупиняється з переліком помилок.
@@ -47,7 +53,7 @@ python3 scripts/build_graph.py --lang uk
 ## 5. Віддай
 
 - Є інструмент `Artifact` - збери ще раз з `--artifact` (без власного doctype/head/body: артефакт обгортає сторінку сам) і опублікуй `skill-graph-artifact.html` (icon `graph`, опис одним реченням).
-- Claude Code у терміналі чи вкладці Code в Claude Desktop - `python3 scripts/open_page.py`: у WSL сторінка відкриється в браузері Windows, на Windows, macOS і Linux - у браузері за замовчуванням. Без GUI скрипт лише друкує шлях.
+- Claude Code у терміналі чи вкладці Code в Claude Desktop - `python3 "$SG/open_page.py"`: у WSL сторінка відкриється в браузері Windows, на Windows, macOS і Linux - у браузері за замовчуванням. Без GUI скрипт лише друкує шлях.
 - Пісочниця без `Artifact` - віддай файл (`present_files`, `SendUserFile`) або поклади його в `/mnt/user-data/outputs`.
 
 У відповіді назви головне: скільки skills і з яких джерел, скільки проблем кожного типу, 2-3 найважливіші биті посилання з тим, де їх виправити. Закінчи реченням: щоб почати виправлення, натисни «Завдання для агента» біля проблеми або групи і встав текст у чат.

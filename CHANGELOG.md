@@ -2,6 +2,12 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/), версії за [SemVer](https://semver.org/lang/uk/).
 
+## [1.2.1] - 2026-10-14
+
+### Fixed
+
+- У чаті Claude Desktop агент складав шлях до скриптів з імені skill (`/mnt/skills/plugins/skill-graph:skill-graph`) і падав на `cd`. Шлях до скриптів тепер береться з `${CLAUDE_PLUGIN_ROOT}`, а `find` лишився запасним варіантом для `.skill`, завантаженого окремо.
+
 ## [1.2.0] - 2026-10-14
 
 ### Changed
