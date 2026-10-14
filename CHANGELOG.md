@@ -27,6 +27,10 @@
 - Чат Claude Desktop: кожен skill акаунта показувався тричі-чотири рази (`teach`, `teach@sandbox`, `teach@sandbox#2`). Desktop кладе його в `~/.claude/skills/synced/<bucket>/` і ще дзеркалить у `/mnt/skills/{user,private,organization}`. Профіль `sandbox` тепер читає skills акаунта з `~/.claude`, дзеркала - лише коли `~/.claude/skills/synced` немає, а однакові копії рахує один раз.
 - Чат Claude Desktop: плагіни з `~/.claude/plugins/synced/` не сканувались зовсім. Профіль `sandbox` читає `~/.claude` тим самим кодом, що й `code`.
 
+### Added
+
+- Змінна `SKILL_GRAPH_SANDBOX` задає корінь пісочниці замість `/mnt/skills`: так розкладку Desktop і claude.ai перевіряють тести.
+
 ## [1.3.0] - 2026-10-14
 
 ### Changed

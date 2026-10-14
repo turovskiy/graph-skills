@@ -1,39 +1,41 @@
 # Next session memo - graph-skills
 
-Сесія 2026-10-14.
+Сесія 2026-10-14 (друга).
 
 ## Shipped
 
-- Плагін `skill-graph` 1.0.0 (`cc77c99`) на основі скіла `_tmp/skill-graph.skill`: маніфести плагіна й маркетплейсу `graph-skills`, переписані `scan_skills.py` і `build_graph.py`, новий `sgenv.py` (WSL/Windows шляхи, робоча тека, UTF-8), `open_page.py`, вбудовані бібліотеки в `assets/vendor` з SRI для `--cdn`, довідка `references/environments.md`, тести, `tools/package.py`.
-- Версія 1.1.0 (`1fa2d33`): `build_graph.py --artifact` (сторінка без власного doctype/head/body для інструмента Artifact), суцільні ноди замість прозорих, `retype` рахується як вердикт.
-- Перший справжній прогін на skills користувача (WSL, профіль `code`): 125 skills, 225 зв'язків, 37 проблем. Вердикти в `~/.cache/skill-graph/overrides.json`, артефакт https://claude.ai/artifact/XHCdtC6vf2kJ8EXPnqAXps (версія 2).
-- Обидва коміти запушено в `origin/master`.
+- 1.2.0 (`b0c249b`): `disable-model-invocation: true`, запуск `/skill-graph:skill-graph`; завдання зі сторінки починається з цієї команди; `release/skill-graph-plugin.zip` у репо, `package.py --check` ловить застарілий zip.
+- 1.2.1-1.2.2: шлях до скриптів у SKILL.md через `${CLAUDE_PLUGIN_ROOT}`, `find` як запасний варіант.
+- 1.3.0 (`7544ed7`): плагін у `plugins/skill-graph/` (маркетплейс `source: ./plugins/skill-graph`), `scan_skills.py --plugin-root`, поля підсумку `install` і `duplicates`.
+- 1.3.1 (`7869771`): профіль `sandbox` під перевірену розкладку чату Claude Desktop, склеювання однакових копій, скан `~/.claude/plugins/synced`.
+- 1.4.0 (`8e34cc1`): «Лише явний виклик» - окремий розділ «Огляду», не проблема.
+- 1.4.1 (`06621ee`): скрипти з крапкою в імені (`hitl-loop.template.sh`) розпізнаються як згадка.
+- 1.4.2 (`798b3fe`): вбудовані skills Anthropic не дають проблем (сканер і сторінка).
+- Плагін встановлено у WSL з GitHub (`claude plugin marketplace add turovskiy/graph-skills`), зараз 1.4.2.
+- Поза репо: рядок про `verify-signature.mjs` у `~/.claude/skills/identity-anchor/SKILL.md` (не закомічено, у `~/.claude` є чужі незакомічені зміни); архів `C:\temp\identity-anchor.skill` для заміни skill в акаунті.
 
 ## Key decisions
 
-- Профілі скану замість одного обходу всіх тек: WSL, Windows, акаунт Claude і пісочниця мають різні інвентарі з різними шляхами, змішування дає хибні дублікати.
-- Плагіни читаються з `installed_plugins.json` + `enabledPlugins`, а не обходом `~/.claude/plugins`: там каталоги маркетплейсів і всі закешовані версії.
-- Бібліотеки сторінки вбудовуються за замовчуванням (~950 KB): сторінка мусить відкриватись офлайн, з `\\wsl.localhost` і як артефакт; `--cdn` лишено як опцію.
-- Робоча тека постійна (`~/.cache/skill-graph`, `%LOCALAPPDATA%\skill-graph`), бо від неї залежить повторне використання вердиктів, а `/tmp` чиститься при падінні WSL.
-- Невирішені кандидати на биті посилання лишаються на сторінці до вердикту (в оригіналі зникали, щойно `missing_keep` був непорожній).
-- WSL-відкривач сторінки - `explorer.exe`, а не `cmd.exe start`: WSL interop псує порожній аргумент `""`.
-- Пуш прямо в `master`, як у сусідніх репозиторіях користувача.
+- Шлях до плагіна передається скрипту аргументом: за plugins-reference `${CLAUDE_PLUGIN_ROOT}` підставляється в текст SKILL.md, але не потрапляє в оточення Bash агента.
+- Номер версії піднімається на кожну правку: Claude Code оновлює плагін лише за зміною `version`.
+- Розкладку чату Desktop узято з живого прогону користувача, а не з вихідного skill: builtins у `/mnt/skills/public`, skills акаунта в `~/.claude/skills/synced/<bucket>` і дзеркалах `/mnt/skills/{user,private,organization}`, плагіни в `~/.claude/plugins/synced/<bucket>/<плагін>`.
+- Однакові копії (імʼя + хеш SKILL.md) у пісочниці рахуються один раз; skill плагіна ніколи не склеюється з власним - це справжній дубль.
 
 ## State
 
-- Гілка `master`, синхронна з `origin/master` після `1fa2d33`.
-- Тести: 22 у `tests/test_skill_graph.py`, усі проходять. `tools/package.py --check` і `claude plugin validate` пройшли.
-- Паритет перевірено: нативний Windows Python 3.12 і WSL `--profile windows` дають однакові skills і зв'язки.
-- `dist/` у `.gitignore`; архіви збираються `python3 tools/package.py`.
+- Гілка `master`, синхронна з `origin/master`. Тести: 33, усі проходять. `package.py --check` і `claude plugin validate` (маркетплейс і плагін) пройшли.
+- У Claude Desktop на момент закриття стояла 1.3.1 (локальний `rpm/plugin_014GNJ...`), правки 1.4.x туди ще не дійшли.
 
 ## In progress
 
-- Нічого не розпочатого. Не перевірено вживу: встановлення через `/plugin marketplace add turovskiy/graph-skills` з GitHub, завантаження `.skill` у claude.ai/Desktop, прогін у пісочниці claude.ai (`--profile sandbox`) і в Cowork.
-- Claude Code відкидає частину описів skills, коли їх понад 120: у тесті `skill-graph:skill-graph` завантажився без опису. Опис скорочено до 558 символів; чи вистачить, не відомо.
+- Користувач має оновити плагін у Desktop до 1.4.2 і перевірити «Скрипти без згадки» (очікувано 3: `impeccable` x2, `identity-anchor`).
+- Користувач має завантажити `C:\temp\identity-anchor.skill` в акаунт Claude (видалити старий, якщо не замінюється).
+- Не перевірено: чи Claude Desktop враховує `disable-model-invocation` у плагіні з zip; Claude Code на Windows - плагін не встановлено.
+- Невідомо, звідки агент у Desktop бере шлях `/mnt/skills/plugins/skill-graph:skill-graph` (двічі пробував його першим); запасний `find` рятує.
 
 ## Next priorities
 
-1. Встановити плагін з GitHub у WSL і на Windows, перевірити, що skill підхоплюється за фразою «побудуй граф моїх skills».
-2. Завантажити `dist/skill-graph.skill` в акаунт Claude і прогнати в claude.ai (профіль `sandbox`).
-3. Виправити знайдене в графі користувача: перевстановити плагіни `alexturik-skills` у WSL (6 записів без тек у кеші, звідси биті посилання на `wp-diagnost` і `spylt-animation-kit`).
-4. Окремі робочі теки для профілів `windows` і `desktop` (`--work ~/.cache/skill-graph/<профіль>`) і прогін з вердиктами на кожному.
+1. Отримати від користувача результат 1.4.2 у Desktop; якщо щось зайве лишилось - розбирати за `install`/`duplicates`.
+2. Розпізнавати згадку скрипту без розширення (`python scripts/check_fillable_fields` у `pdf/FORMS.md`).
+3. Встановити плагін у Claude Code на Windows і прогнати там.
+4. Вирішити, чи комітити правку `identity-anchor` у репо `claude-code-wsl` (`~/.claude`).
