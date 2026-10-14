@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*TITLE*/</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/*RFCSS*/
+</style>
+<style>
+/* Layout: diagnostic workbench - problem queue (left) leads, graphite canvas shows the chosen skill's neighbourhood, inspector (right) holds the evidence.
+   Tablet: inspector becomes a drawer over the canvas. Phone: list first, then a detail screen with a mini graph. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:root {
+  --bg: #f3f5f8;
+  --panel: #ffffff;
+  --panel-2: #f7f8fa;
+  --fg: #141820;
+  --muted: #545e6e;
+  --faint: #667080;
+  --line: #dde2e9;
+  --accent: #1f5fd6;
+  --accent-soft: #e5edfc;
+  --bad: #b8322a;
+  --bad-soft: #fbe9e7;
+  --warn: #8a5600;
+  --warn-soft: #fbf1df;
+  --chip: #edf0f4;
+  --quote: #f5f6f8;
+
+  /* canvas stays graphite in both themes (deliberate) */
+  --canvas: #12161c;
+  --canvas-2: #1a1f27;
+  --on-canvas: #e7ebf1;
+  --on-canvas-2: #a9b2bf;
+  --on-canvas-3: #66707f;
+  --on-canvas-4: #2a313c;
+  --node: #1f252e;
+  --node-line: #3a424f;
+  --hub: #2f6fed;
+  --root-line: #6f8fc4;
+  --agent-bg: #2a2340;
+  --c-agent: #b597ff;
+  --c-bad: #ff6f63;
+  --c-focus: #ffd166;
+  --c-out: #6aa8ff;
+  --c-in: #ff9a62;
+  --e-call: #dfe5ee;
+  --e-rec: #7fb0ff;
+  --e-mention: #8691a1;
+  --e-script: #59636f;
+  --e-idle: #59636f;
+  --mm-bg: #161b22;
+  --mm-node: #4a5463;
+  --mm-script: #343c47;
+  --src-own: #3fcf9c;
+  --src-plugin: #e8c468;
+  --src-builtin: #9aa3b1;
+
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r: 8px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --hit: 36px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1116; --panel: #151a21; --panel-2: #12161c; --fg: #e7ebf1; --muted: #a9b2bf; --faint: #8f99a8; --line: #262d37;
+    --accent: #6aa8ff; --accent-soft: #18263d; --bad: #ff8a80; --bad-soft: #3a1c1a; --warn: #f0be6a; --warn-soft: #33270f; --chip: #1e242d; --quote: #1a1f27;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1116; --panel: #151a21; --panel-2: #12161c; --fg: #e7ebf1; --muted: #a9b2bf; --faint: #8f99a8; --line: #262d37;
+  --accent: #6aa8ff; --accent-soft: #18263d; --bad: #ff8a80; --bad-soft: #3a1c1a; --warn: #f0be6a; --warn-soft: #33270f; --chip: #1e242d; --quote: #1a1f27;
+  color-scheme: dark;
+}
+@media (pointer: coarse) {
+  :root { --hit: 44px; }
+  .chip, .seg button { min-height: var(--hit); }
+  .lnk, .more { min-height: var(--hit); }
+}
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; }
+#root { height: 100%; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); }
+.fail { max-width: 52ch; margin: 15vh auto; padding: 0 var(--s4); line-height: 1.6; }
+.fail h1 { font-size: 20px; margin: 0 0 var(--s2); }
+
+/* shell */
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.top { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: var(--s3); min-width: 0; margin-right: auto; }
+.brand h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search { position: relative; width: min(340px, 100%); }
+.search input { width: 100%; box-sizing: border-box; min-height: var(--hit); padding: 6px 64px 6px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--fg); font: inherit; }
+.search input::placeholder { color: var(--faint); }
+.search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-family: var(--font-mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; background: var(--panel); }
+.results { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 12px 32px rgba(10, 14, 20, .18); padding: 4px; max-height: 340px; overflow: auto; }
+.results button { display: flex; width: 100%; min-height: var(--hit); align-items: center; justify-content: space-between; gap: var(--s3); border: 0; background: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; text-align: left; }
+.results button[aria-selected="true"], .results button:hover { background: var(--accent-soft); }
+.results .nm { font-family: var(--font-mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.results .k { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.results .none { padding: 8px; color: var(--muted); font-size: 13px; }
+.toplink { display: inline-flex; align-items: center; min-height: var(--hit); box-sizing: border-box; font-size: 13px; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: var(--r); padding: 0 12px; white-space: nowrap; }
+.toplink:hover { border-color: var(--accent); }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.lang button { min-height: var(--hit); min-width: 40px; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 12.5px; font-weight: 500; }
+.lang button[aria-pressed="true"] { background: var(--fg); color: var(--panel); }
+
+.main { --qw: 300px; --iw: 380px; display: grid; grid-template-columns: var(--qw) minmax(0, 1fr) var(--iw); min-height: 0; position: relative; }
+.main.q-off { --qw: 40px; }
+.main.i-off { --iw: 40px; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s2) 0; background: var(--panel-2); min-height: 0; }
+.rail.left { border-right: 1px solid var(--line); }
+.rail.right { border-left: 1px solid var(--line); }
+.rail-btn, .collapse-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); cursor: pointer; padding: 0; flex: none; }
+.rail-btn:hover, .collapse-btn:hover { color: var(--fg); border-color: var(--accent); }
+.rail-label { writing-mode: vertical-rl; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.rail.left .rail-label { transform: rotate(180deg); }
+.tabs .collapse-btn { align-self: center; margin-left: 4px; }
+.inspector { position: relative; }
+.ins-collapse { position: absolute; top: var(--s2); right: var(--s2); z-index: 2; }
+.iso-toggle { display: flex; align-items: center; gap: var(--s2); min-height: var(--hit); font-size: 13px; color: var(--muted); cursor: pointer; padding: 0 2px; }
+.iso-toggle input { width: 16px; height: 16px; margin: 0; }
+.iso-info { margin: 0 0 var(--s2); padding: var(--s2) var(--s3); font-size: 12.5px; line-height: 1.5; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.views { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.views button { min-height: var(--hit); border: 0; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 500; padding: 0 14px; }
+.views button + button { border-left: 1px solid var(--line); }
+.views button[aria-pressed="true"] { background: var(--fg); color: var(--panel); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+.btn.primary:hover { filter: brightness(1.08); color: #fff; border-color: var(--accent); }
+.btn.small { min-height: 34px; font-size: 12.5px; padding: 0 10px; }
+.btn:hover { border-color: var(--accent); }
+.task { display: grid; gap: var(--s2); padding: var(--s4); border: 1px solid var(--accent-soft); background: var(--panel-2); border-radius: var(--r); }
+.task h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+.task-hint { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.task-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.task-msg { font-size: 12.5px; color: var(--muted); }
+.task-prev summary { cursor: pointer; font-size: 12.5px; color: var(--accent); min-height: 28px; display: flex; align-items: center; }
+.task-prev textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; border: 1px solid var(--line); border-radius: 6px; padding: var(--s2); background: var(--panel); color: var(--fg); resize: vertical; }
+.task.compact { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; padding: 0; border: 0; background: none; }
+.group > .task.compact { padding: 0 var(--s2) var(--s2); }
+.task.compact .hidden-prev:not([open]) summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.task.compact .hidden-prev[open] { flex-basis: 100%; }
+/* overview */
+.main.ov-main { display: block; overflow: auto; background: var(--bg); }
+.ov { max-width: 1240px; margin: 0 auto; padding: var(--s5) var(--s5) var(--s6); display: grid; gap: var(--s4); }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s3); }
+.kpi { display: grid; gap: 2px; align-content: start; padding: var(--s3) var(--s4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); text-align: left; font: inherit; color: inherit; }
+.kpi .kl { font-size: 12.5px; color: var(--muted); }
+.kpi b { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.kpi .ks { font-size: 12px; color: var(--faint); }
+.kpi-btn { cursor: pointer; }
+.kpi-btn:hover { border-color: var(--accent); }
+.kpi.bad b { color: var(--bad); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s4) var(--s5); min-width: 0; }
+.card h2 { margin: 0 0 var(--s3); font-size: 15px; font-weight: 600; }
+.card .sub { margin: calc(-1 * var(--s2)) 0 var(--s3); font-size: 12.5px; color: var(--muted); }
+.card > .sub:last-child { margin: var(--s3) 0 0; }
+.card .none { margin: 0; color: var(--muted); }
+.pgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+.pcard { display: grid; gap: var(--s2); align-content: start; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); border-top: 3px solid var(--line); }
+.pcard.bad { border-top-color: var(--bad); }
+.pcard.warn { border-top-color: var(--warn); }
+.pcard .ph { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.pcard h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+.pcard .ph b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pcard.bad .ph b { color: var(--bad); }
+.pcard.warn .ph b { color: var(--warn); }
+.pcard p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.pacts { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s4); }
+.bars { display: grid; gap: 4px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr) 36px; align-items: center; gap: var(--s2); min-height: 30px; font-size: 13px; }
+.bar-row.as-btn { border: 0; background: none; padding: 0 4px; border-radius: 6px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.bar-row.as-btn:hover { background: var(--accent-soft); }
+.bar-row .bl { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-row .bl.mono { font-family: var(--font-mono); font-size: 12.5px; display: block; }
+.bar-row .bl.bad { color: var(--bad); }
+.bar-row .bt { height: 10px; background: var(--chip); border-radius: 5px; overflow: hidden; }
+.bar-row .bf { display: block; height: 100%; background: var(--accent); border-radius: 5px; position: relative; overflow: hidden; }
+.bar-row .bf.bad { background: var(--bad); }
+.bar-row .bf.agent { background: #7d5fd0; }
+.bar-row .bm { position: absolute; right: 0; top: 0; bottom: 0; background: var(--warn); opacity: .85; }
+.bar-row .bv { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12.5px; }
+.cat-tools { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s2); }
+.cat-tools .filter-in { flex: 1 1 240px; width: auto; margin: 0; }
+.fchips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.fchip { min-height: 34px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 17px; padding: 0 12px; cursor: pointer; font-size: 12.5px; }
+.fchip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--panel); }
+.tablewrap { overflow: auto; max-height: 560px; border: 1px solid var(--line); border-radius: 6px; }
+table.cat { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.cat th { position: sticky; top: 0; background: var(--panel-2); text-align: left; font-weight: 500; border-bottom: 1px solid var(--line); padding: 0; z-index: 1; }
+table.cat th button { width: 100%; min-height: 36px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12.5px; text-align: inherit; padding: 0 10px; cursor: pointer; white-space: nowrap; }
+table.cat th[aria-sort="ascending"] button, table.cat th[aria-sort="descending"] button { color: var(--fg); }
+table.cat td { padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.cat td.mono { font-family: var(--font-mono); font-size: 12.5px; }
+table.cat .num { text-align: right; font-variant-numeric: tabular-nums; }
+table.cat th.num button { text-align: right; }
+table.cat td.badn { color: var(--bad); font-weight: 600; }
+table.cat tbody tr { cursor: pointer; }
+table.cat tbody tr:hover, table.cat tbody tr:focus { background: var(--accent-soft); outline: none; }
+@media (max-width: 1099px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two { grid-template-columns: minmax(0, 1fr); }
+}
+.queue { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--panel-2); border-right: 1px solid var(--line); }
+.canvas { position: relative; min-height: 0; background: var(--canvas); }
+.inspector { min-height: 0; overflow: auto; background: var(--panel); border-left: 1px solid var(--line); }
+
+/* queue */
+.tabs { display: flex; gap: 2px; padding: var(--s2) var(--s3) 0; border-bottom: 1px solid var(--line); }
+.tab { flex: 1; min-height: var(--hit); border: 0; background: none; border-bottom: 2px solid transparent; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.tab b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--faint); margin-left: 4px; }
+.qbody { overflow: auto; padding: var(--s2) var(--s2) var(--s5); }
+.group { border-bottom: 1px solid var(--line); }
+.group summary { list-style: none; cursor: pointer; padding: var(--s3) var(--s2) var(--s2); display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s2); align-items: baseline; }
+.group summary::-webkit-details-marker { display: none; }
+.group summary h2 { margin: 0; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.group summary h2::before { content: ""; width: 0; height: 0; border-left: 5px solid var(--muted); border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform .15s; }
+.group[open] summary h2::before { transform: rotate(90deg); }
+.group summary .n { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--muted); }
+.group summary .n.bad { background: var(--bad-soft); color: var(--bad); }
+.group summary .n.warn { background: var(--warn-soft); color: var(--warn); }
+.group summary p { grid-column: 1 / -1; margin: 0 0 0 11px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.qitems { display: grid; padding: 0 0 var(--s2); }
+.qitem { display: flex; align-items: center; gap: 6px; min-height: var(--hit); padding: 2px var(--s2) 2px 19px; border: 0; background: none; border-radius: 6px; cursor: pointer; text-align: left; font-family: var(--font-mono); font-size: 12.5px; min-width: 0; }
+.qitem:hover { background: var(--chip); }
+.qitem[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.qitem .a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+.qitem .arr { color: var(--faint); flex: none; }
+.qitem .b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+.qitem .b.bad { color: var(--bad); }
+.qitem .b.dim { color: var(--muted); }
+.qitem.two { display: grid; gap: 1px; padding-block: 6px; }
+.qitem.two .a, .qitem.two .b { max-width: 100%; }
+.filter-in { width: 100%; box-sizing: border-box; min-height: var(--hit); padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 13px; margin: var(--s2) 0; }
+.skrow { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); width: 100%; min-height: var(--hit); border: 0; background: none; padding: 2px var(--s2); border-radius: 6px; cursor: pointer; text-align: left; }
+.skrow:hover { background: var(--chip); }
+.skrow[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.skrow .nm { font-family: var(--font-mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.skrow .k { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; }
+.empty { padding: var(--s3) var(--s2); color: var(--muted); font-size: 13px; }
+
+/* canvas toolbar */
+.toolbar { position: absolute; z-index: 6; left: var(--s3); top: var(--s3); right: var(--s3); display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; pointer-events: none; }
+.toolbar > * { pointer-events: auto; }
+.seg { display: inline-flex; padding: 2px; border: 1px solid var(--on-canvas-4); border-radius: 8px; background: rgba(22, 27, 34, .94); }
+.seg button { min-height: calc(var(--hit) - 6px); border: 0; background: none; color: var(--on-canvas-2); padding: 0 11px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+.seg button[aria-pressed="true"] { background: #2b3647; color: var(--on-canvas); }
+.tbtn { min-height: var(--hit); box-sizing: border-box; border: 1px solid var(--on-canvas-4); background: rgba(22, 27, 34, .94); color: var(--on-canvas-2); border-radius: 8px; padding: 0 11px; cursor: pointer; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+.tbtn:disabled { opacity: .4; cursor: default; }
+.tbtn:not(:disabled):hover { color: var(--on-canvas); }
+.chipset { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 2px; border: 1px solid var(--on-canvas-4); border-radius: 8px; background: rgba(22, 27, 34, .94); }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: calc(var(--hit) - 6px); border: 0; background: transparent; color: var(--on-canvas-3); border-radius: 6px; padding: 0 9px; font-size: 12.5px; cursor: pointer; }
+.chip i { font-style: normal; font-family: var(--font-mono); font-size: 11.5px; color: var(--on-canvas-3); }
+.chip[aria-pressed="true"] { background: #2b3647; color: var(--on-canvas); }
+.chip[aria-pressed="true"] i { color: var(--on-canvas-2); }
+.chip svg { flex: none; }
+.crumb { color: var(--on-canvas-2); font-size: 12.5px; font-family: var(--font-mono); max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.legend { position: absolute; z-index: 6; left: var(--s3); bottom: var(--s3); display: grid; gap: var(--s2); }
+.legend-body { display: grid; gap: 6px; padding: var(--s3); background: rgba(22, 27, 34, .96); border: 1px solid var(--on-canvas-4); border-radius: 10px; font-size: 12px; color: var(--on-canvas-2); max-width: 270px; }
+.legend-body div { display: flex; align-items: center; gap: var(--s2); }
+.legend .sw { width: 22px; height: 12px; border-radius: 3px; flex: none; box-sizing: border-box; }
+.legend-body h3 { margin: 4px 0 0; font-size: 11.5px; font-weight: 600; color: var(--on-canvas); }
+.legend-body h3:first-child { margin-top: 0; }
+
+.ctip { position: absolute; z-index: 20; pointer-events: none; max-width: 320px; padding: var(--s2) var(--s3); background: #232a34; border: 1px solid #3a4351; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); color: var(--on-canvas); font-size: 12.5px; line-height: 1.45; }
+.ctip .h { font-family: var(--font-mono); font-size: 12px; }
+.ctip .w { font-family: var(--font-mono); font-size: 11px; color: var(--on-canvas-2); margin-top: 2px; word-break: break-all; }
+.ctip .e { color: var(--on-canvas-2); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ctip .hint { color: var(--c-focus); margin-top: 4px; font-size: 11.5px; }
+
+.canvas-empty { position: absolute; inset: 0; display: grid; place-items: center; z-index: 4; pointer-events: none; }
+.canvas-empty div { pointer-events: auto; max-width: 34ch; text-align: center; color: var(--on-canvas-2); line-height: 1.55; }
+.canvas-empty button { margin-top: var(--s3); }
+
+/* nodes */
+.react-flow__node-sg { padding: 0; border: 0; background: none; }
+.node { box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 12px; border-radius: 7px; background: var(--node); border: 1px solid var(--node-line); color: var(--on-canvas); transition: opacity .15s, border-color .15s, box-shadow .15s; }
+.node__label { display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.node__label span { overflow: hidden; text-overflow: ellipsis; }
+.node__meta { font-family: var(--font-mono); font-size: 11px; color: var(--on-canvas-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node__meta .bad { color: var(--c-bad); }
+.node[data-role="hub"] { background: var(--hub); border-color: #5b8ef5; color: #fff; }
+.node[data-role="hub"] .node__meta { color: #dbe6ff; }
+.node[data-role="root"] { background: var(--canvas-2); border-color: var(--root-line); }
+.node[data-role="isolated"] { background: transparent; border-style: dashed; border-color: var(--on-canvas-3); }
+.node[data-kind="Агент"] { background: var(--agent-bg); border-color: var(--c-agent); }
+.node[data-kind="Агент"] .node__meta { color: var(--c-agent); }
+.node[data-kind="Відсутній skill"] { background: transparent; border: 1.5px dashed var(--c-bad); color: var(--c-bad); }
+.node[data-kind="Відсутній skill"] .node__meta { color: var(--c-bad); }
+.node[data-kind="Скрипт"] { padding: 4px 9px; border-radius: 5px; background: var(--canvas-2); border-color: var(--on-canvas-4); }
+.node[data-kind="Скрипт"] .node__label { font-size: 11.5px; font-weight: 400; color: var(--on-canvas-2); }
+.node[data-kind="Скрипт"][data-loc="Поза папкою"] { border-style: dashed; border-color: var(--c-in); }
+.node[data-state="dim"] { opacity: .22; }
+.node[data-state="focus"] { box-shadow: 0 0 0 2px var(--on-canvas), 0 0 0 6px rgba(106, 168, 255, .28); }
+.node[data-state="hi"] { box-shadow: 0 0 0 2px var(--c-focus); }
+.node[data-state="out"] { border-color: var(--c-out); box-shadow: 0 0 0 1px var(--c-out); }
+.node[data-state="in"] { border-color: var(--c-in); box-shadow: 0 0 0 1px var(--c-in); }
+.node__handle { opacity: 0; width: 6px; height: 6px; min-width: 0; min-height: 0; border: 0; pointer-events: none; }
+.react-flow__node:focus-visible { outline: none; }
+.react-flow__node:focus-visible .node { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+
+/* edges: colour comes from inline style (per type); CSS carries pattern and state */
+.react-flow__edge-path { stroke-width: 1.5; }
+.e-call .react-flow__edge-path { stroke-width: 1.8; }
+.e-rec .react-flow__edge-path { stroke-dasharray: 7 4; }
+.e-mention .react-flow__edge-path { stroke-dasharray: 1.5 4; stroke-linecap: round; }
+.e-script .react-flow__edge-path { stroke-width: 1.1; }
+.e-idle .react-flow__edge-path { stroke-width: 1.1; stroke-dasharray: 1.5 4; }
+.edge--out .react-flow__edge-path, .edge--in .react-flow__edge-path { stroke-width: 2.2; }
+.edge--hi .react-flow__edge-path { stroke-width: 3; }
+.edge--dim { opacity: .1; }
+.react-flow__edge:hover .react-flow__edge-path { stroke-width: 3; }
+.react-flow__edge:focus-visible .react-flow__edge-path { stroke-width: 3.4; }
+.react-flow__edge-textbg { rx: 4; }
+
+.react-flow__controls { box-shadow: none; border: 1px solid var(--on-canvas-4); border-radius: 8px; overflow: hidden; }
+.react-flow__controls-button { width: var(--hit); height: var(--hit); }
+.react-flow__minimap { border: 1px solid var(--on-canvas-4); border-radius: 8px; overflow: hidden; }
+.react-flow__minimap, .react-flow__minimap svg { background: var(--mm-bg) !important; }
+.react-flow__attribution { background: transparent; }
+.react-flow__attribution a { color: var(--on-canvas-3); }
+
+/* inspector */
+.ins { padding: var(--s5) var(--s5) var(--s6); display: grid; gap: var(--s5); }
+.ins-head { display: grid; gap: var(--s2); }
+.ins h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.ins h2 .mono { font-weight: 500; overflow-wrap: anywhere; }
+.ins h2 .bad { color: var(--bad); }
+.ins h2 .verb { font-weight: 400; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 4px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.tag.acc { background: var(--accent-soft); color: var(--accent); }
+.lede { margin: 0; color: var(--muted); line-height: 1.55; max-width: 62ch; }
+.desc { margin: 0; line-height: 1.6; max-width: 62ch; }
+.desc.clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.more { justify-self: start; border: 0; background: none; color: var(--accent); padding: 0; min-height: 28px; cursor: pointer; font-size: 13px; }
+.where { font-family: var(--font-mono); font-size: 12px; color: var(--faint); overflow-wrap: anywhere; }
+.where .cnt { white-space: nowrap; }
+.quote { margin: 0; padding: var(--s3); background: var(--quote); border-radius: 6px; font-size: 13px; line-height: 1.55; color: var(--fg); overflow-wrap: anywhere; }
+.fix { display: grid; gap: 6px; padding: var(--s3) var(--s4); border-radius: 8px; background: var(--warn-soft); color: var(--fg); }
+.fix h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--warn); }
+.fix p { margin: 0; line-height: 1.55; font-size: 13.5px; }
+.fix code, .quote code, .lede code { font-family: var(--font-mono); font-size: 12.5px; }
+.acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.btn { min-height: var(--hit); box-sizing: border-box; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 0 12px; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn .mono { font-size: 12.5px; }
+.sec { display: grid; gap: var(--s2); }
+.sec h3 { display: flex; align-items: baseline; gap: var(--s2); margin: 0; font-size: 13.5px; font-weight: 600; }
+.sec h3 .n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 400; }
+.sec .sub { margin: -4px 0 0; font-size: 12.5px; color: var(--muted); }
+.sec p.none { margin: 0; color: var(--muted); font-size: 13px; }
+.items { display: grid; border-top: 1px solid var(--line); }
+.item { display: grid; gap: 3px; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lnk { border: 0; background: none; padding: 0; min-height: 28px; cursor: pointer; font-family: var(--font-mono); font-size: 13px; color: var(--accent); text-align: left; overflow-wrap: anywhere; }
+.lnk:hover { text-decoration: underline; }
+.lnk.bad { color: var(--bad); }
+.evrow { display: grid; gap: 2px; border: 0; background: none; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; cursor: pointer; text-align: left; }
+.evrow:hover { background: var(--chip); }
+.evrow .ev { font-size: 12.5px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.t-call { background: var(--accent-soft); color: var(--accent); }
+.t-rec { background: var(--chip); color: var(--fg); }
+.t-mention { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.t-script, .t-idle { background: var(--chip); color: var(--muted); }
+.issues { display: grid; gap: 4px; }
+.issue-btn { display: flex; align-items: center; gap: var(--s2); min-height: var(--hit); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 2px 10px; cursor: pointer; text-align: left; font-size: 13px; }
+.issue-btn:hover { border-color: var(--accent); }
+.issue-btn .mono { font-size: 12.5px; overflow-wrap: anywhere; }
+.drawer-close { display: none; }
+.phone-bar { display: none; }
+
+/* tablet: inspector as drawer */
+@media (max-width: 1099px) and (min-width: 760px) {
+  .main { --qw: 280px; grid-template-columns: var(--qw) minmax(0, 1fr); }
+  .inspector { position: absolute; z-index: 25; top: 0; right: 0; bottom: 0; width: min(380px, 92%); box-shadow: -16px 0 40px rgba(0, 0, 0, .35); }
+  .inspector[hidden] { display: none; }
+  .drawer-close { display: inline-flex; justify-self: end; }
+  .ins { padding-top: var(--s3); }
+}
+/* phone: list first, then detail */
+@media (max-width: 759px) {
+  .app { height: auto; min-height: 100%; }
+  .top { padding: var(--s2) var(--s4); }
+  .brand { width: 100%; }
+  .search { width: 100%; }
+  .search kbd { display: none; }
+  .search input { padding-right: 12px; }
+  .toplink { display: none; }
+  .main { display: block; }
+  .views { order: 3; }
+  .ov { padding: var(--s3) var(--s3) var(--s5); }
+  .card { padding: var(--s3) var(--s4); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pgrid { grid-template-columns: minmax(0, 1fr); }
+  .bar-row { grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 30px; }
+  .queue { border-right: 0; display: block; }
+  .qbody { overflow: visible; }
+  .canvas { height: 56vh; min-height: 340px; }
+  .inspector { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .ins { padding: var(--s4) var(--s4) var(--s6); }
+  .phone-bar { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); background: var(--panel); border-bottom: 1px solid var(--line); }
+  .phone-bar .crumb { color: var(--muted); }
+  .legend-body { max-width: 230px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node, .group summary h2::before { transition: none; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!--SG:VENDOR-REACT-->
+<script>
+  // @xyflow/react's UMD build expects a jsx-runtime global; React 18 UMD ships only createElement.
+  if (window.React) {
+    window.jsxRuntime = (function () {
+      var jsx = function (type, props, key) {
+        return React.createElement(type, key === undefined ? props : Object.assign({}, props, { key: key }));
+      };
+      return { jsx: jsx, jsxs: jsx, Fragment: React.Fragment };
+    })();
+  }
+</script>
+<!--SG:VENDOR-FLOW-->
+<script>
+  if (!window.React || !window.ReactDOM || !window.ReactFlow || !window.dagre) {
+    document.getElementById('root').innerHTML =
+      '<div class="fail"><h1>Граф не завантажився · The graph did not load</h1><p>Бібліотеки React Flow і dagre не завантажились. Якщо сторінку зібрано з --cdn, перевір, чи мережа або блокувальник не відсікає cdnjs.cloudflare.com і cdn.jsdelivr.net, або збери її знову без --cdn: тоді все вбудовано у файл.</p>' +
+      '<p>React Flow and dagre did not load. If the page was built with --cdn, check whether your network or an ad blocker blocks cdnjs.cloudflare.com and cdn.jsdelivr.net, or rebuild it without --cdn so everything is inlined.</p></div>';
+  }
+</script>
+<script id="sg-data" type="application/json">/*DATA*/</script>
+<script>
+(function () {
+  'use strict';
+  if (!window.React || !window.ReactDOM || !window.ReactFlow || !window.dagre) return;
+  var h = React.createElement;
+  var useState = React.useState, useMemo = React.useMemo, useEffect = React.useEffect, useRef = React.useRef, useCallback = React.useCallback;
+  var RF = window.ReactFlow;
+  var DATA = JSON.parse(document.getElementById('sg-data').textContent);
+  var CFG = DATA.config || {};
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DUR = REDUCED ? 0 : 260;
+
+  /* ---------- i18n ---------- */
+  var I18N = {
+    uk: {
+      skills: 'skills', problems: 'проблем', snapshot: 'знімок', search: 'Знайти skill, агента чи скрипт', searchAria: 'Пошук skill, агента чи скрипта',
+      searchNone: 'Нічого з «{q}». Спробуй частину назви.', dash: 'Дашборд',
+      tabIssues: 'Проблеми', tabSkills: 'Усі skills', filter: 'Фільтр за назвою', filterAria: 'Фільтр skills за назвою', filterNone: 'Немає skills з «{q}» у назві.',
+      groupEmpty: 'Проблем цього типу немає.',
+      g_broken: 'Биті посилання', g_broken_why: 'Skill радить або викликає те, чого немає серед встановлених.',
+      g_outside: 'Скрипти поза папкою', g_outside_why: 'Skill запускає файл, якого немає в його папці. На іншій машині цей крок зламається.',
+      g_idle: 'Скрипти без згадки', g_idle_why: 'Файл лежить у папці skill, але інструкції не кажуть, коли його запускати.',
+      g_manual: 'Лише явний виклик', g_manual_why: 'Claude не підхопить ці skills за описом. Їх запускають тільки командою /назва.',
+      g_isolated: "Без зв'язків", g_isolated_why: 'Ні на кого не посилаються, і ніхто не посилається на них. Варто перевірити на дублі.',
+      fix_broken: 'Заміни {to} у {file} на встановлений skill або прибери посилання. Якщо skill потрібен, встанови його.',
+      fix_outside: 'Поклади {to} у папку skill (наприклад, scripts/) і запускай звідти. Або опиши в SKILL.md, звідки цей файл береться.',
+      fix_idle: 'Опиши в SKILL.md, коли запускати {to}. Якщо це модуль, який імпортує інший скрипт, проблеми немає. Якщо ні, файл можна прибрати.',
+      fix_manual: 'У frontmatter стоїть disable-model-invocation: true. Так задумано, якщо skill має запускатися тільки вручну. Інакше прибери цей рядок, і Claude викликатиме skill за описом.',
+      fix_isolated: 'Самодостатній skill без посилань. Це нормально, але перевір, чи немає іншого skill з тією ж задачею, з яким їх варто злити.',
+      t_call: 'викликає', t_recommend: 'радить', t_mention: 'згадує', t_runs: 'запускає', t_idle: 'не згадано',
+      v_call: 'викликає', v_recommend: 'радить', v_mention: 'згадує', v_runs: 'запускає', v_idle: 'містить без згадки',
+      k_call: 'викликає', k_recommend: 'радить', k_mention: 'згадує', k_runs: 'скрипти', k_idle: 'без згадки',
+      tk_agent: 'агент', tk_missing: 'відсутній skill', tk_script: 'скрипт', tk_skill: 'skill',
+      loc_in_skill: 'у папці skill', loc_in_plugin: 'у плагіні', loc_outside: 'поза папкою',
+      src_own: 'власний skill', src_plugin: 'skill з плагіна {p}', src_builtin: 'вбудований skill', cmd_plugin: 'команда плагіна {p}',
+      missingShort: 'немає', notInstalled: 'не встановлено', agentMeta: 'агент · {n} викликів', missingMeta: 'не встановлено · {n} посил.',
+      scr: 'скр.', manualMeta: '/явно', probs: 'пробл.',
+      ego: 'Оточення', map: 'Мапа', viewAria: 'Вигляд графа', back: '← Назад', backAria: 'Повернутися до попереднього', d1: '1 крок', d2: '2 кроки', depthAria: 'Глибина оточення', kindsAria: "Типи зв'язків",
+      legend: 'Легенда', legendHide: 'Сховати легенду', lgCards: 'Картки', lgLinks: "Зв'язки", lgHub: 'хаб: на нього посилаються 3+', lgRoot: 'на нього ніхто не посилається', lgIso: "без зв'язків",
+      lgAgent: 'агент', lgMissing: 'відсутній skill', lgOutside: 'скрипт поза папкою', lgBroken: 'на відсутній skill', lgHi: "вибраний зв'язок", lgOut: 'використовує вибраний', lgIn: 'використовують вибраний',
+      tipClick: 'Клік - відкрити доказ', emptyPick: "Вибери проблему чи skill ліворуч, і тут з'явиться його оточення.", emptyKinds: "{n} не має зв'язків вибраних типів.", allKinds: 'Показати всі типи',
+      canvasEgo: 'Оточення {n}', canvasMap: 'Мапа всіх skills',
+      insEmpty: "Вибери проблему, skill чи зв'язок, щоб побачити доказ і що з ним робити.", close: 'Закрити', toList: '← До списку',
+      where: 'Де це написано', mentionsInFile: '{n} згадок у файлі', mentions: '{n} згадок', fixH: 'Як виправити',
+      evidence: 'Доказ', noEvidence: 'Файл лежить у папці, а в інструкціях його назви немає.', open: 'Відкрити',
+      agentLede: 'Subagent, якого запускають skills нижче. Окремо як skill не встановлюється.',
+      missingLede: 'Такого skill немає серед встановлених, тому посилання на нього нікуди не ведуть. Виправ текст у skills нижче або встанови цей skill.',
+      roleHub: 'хаб: на нього посилаються {n}', roleRoot: 'на нього ніхто не посилається', roleIso: "без зв'язків",
+      invManual: 'лише команда /{n}', invAuto: 'автоматично за описом', filesKb: '{f} файлів · {k} KB', noContent: 'вміст недоступний',
+      moreDesc: 'Увесь опис', lessDesc: 'Згорнути опис',
+      secIssues: 'Проблеми цього skill', secIssuesOther: 'Інші проблеми цього skill',
+      inSkill: 'Зламаються, якщо прибрати', inSkillSub: 'Skills і команди, що посилаються на цей skill.', inScript: 'Хто запускає', inAgent: 'Хто викликає', inMissing: 'Хто посилається',
+      inNone: 'Ніхто не посилається, тож прибрати його безпечно для інших skills.',
+      uses: 'Використовує', usesNone: 'Не посилається на інші skills чи агентів.', runs: 'Запускає скрипти', runsNone: 'Скриптів не запускає.', idle: 'Скрипти без згадки',
+      evAria: 'Відкрити доказ: {a} {v} {b}', scriptIn: 'скрипт', agentWord: 'агент',
+      viewOverview: 'Огляд', viewGraph: 'Залежності', viewsAria: 'Розділи',
+      collapseQ: 'Згорнути список', expandQ: 'Розгорнути список', collapseI: 'Згорнути деталі', expandI: 'Розгорнути деталі', railQ: 'Проблеми і skills', railI: 'Деталі',
+      task: 'Завдання для агента', taskCopy: 'Скопіювати завдання для агента', taskGroup: 'Завдання на всю групу ({n})', taskCopied: 'Скопійовано. Встав у чат із Claude.',
+      taskCopyFail: 'Автоматично скопіювати не вдалося: текст виділено нижче, скопіюй його вручну.', taskPreview: 'Показати текст завдання',
+      taskHint: 'Агент спершу перевірить проблему в живих файлах і лише потім виправить. Де потрібне твоє рішення, він дасть варіанти з рекомендованим і чекатиме вибору.',
+      isoFilter: "лише без зв'язків", isoInfo: "Skills без зв'язків - не проблема: це самодостатні skills. Фільтр допомагає знайти можливі дублі.",
+      kSkills: 'Skills', kSkillsSub: '{o} власних · {p} з плагінів · {b} вбудованих', kCommands: 'Команди плагінів', kAgents: 'Агенти', kLinks: "Зв'язки між skills", kScripts: 'Запуски скриптів',
+      kProblems: 'Проблеми', kProblemsSub: 'у {n} skills', ovProblems: 'Що варто виправити', ovOpen: 'Відкрити', ovNoProblems: 'Проблем не знайдено.',
+      ovSources: 'Звідки skills', ovSourcesSub: 'Скільки skills і команд дає кожне джерело; темна частина - лише явний виклик.', ovTop: 'Найбільше залежать', ovTopSub: 'Скільки skills, команд і агентів посилаються на кожен.',
+      ovCatalog: 'Каталог', thName: 'Назва', thSource: 'Джерело', thInv: 'Виклик', thIn: 'Вхідні', thOut: 'Вихідні', thScripts: 'Скрипти', thIssues: 'Проблеми',
+      fAll: 'усі', fOwn: 'власні', fPlugin: 'плагіни', fBuiltin: 'вбудовані', fManual: 'лише явно', shown: 'Показано {n} з {t}', catalogNone: 'Нічого не знайдено за цими фільтрами.',
+      srcGroupOwn: 'власні', srcGroupBuiltin: 'вбудовані', invAutoS: 'авто', invManualS: 'явно', catalogSearch: 'Пошук у каталозі',
+      inactiveTag: 'встановлено, але неактивне', noteH: 'Примітка сканера',
+      org_project: 'skill проєкту', org_synced: 'синхронізовано з акаунта Claude', org_account: 'skill акаунта Claude', org_sandbox: 'з пісочниці claude.ai', org_custom: 'з теки --root'
+    },
+    en: {
+      skills: 'skills', problems: 'problems', snapshot: 'snapshot', search: 'Find a skill, agent or script', searchAria: 'Search skills, agents and scripts',
+      searchNone: 'Nothing matches “{q}”. Try part of a name.', dash: 'Dashboard',
+      tabIssues: 'Problems', tabSkills: 'All skills', filter: 'Filter by name', filterAria: 'Filter skills by name', filterNone: 'No skills with “{q}” in the name.',
+      groupEmpty: 'No problems of this kind.',
+      g_broken: 'Broken references', g_broken_why: 'A skill recommends or calls something that is not installed.',
+      g_outside: 'Scripts outside the folder', g_outside_why: 'A skill runs a file that is not in its folder. This step breaks on another machine.',
+      g_idle: 'Unmentioned scripts', g_idle_why: 'The file ships in the skill folder, but the instructions never say when to run it.',
+      g_manual: 'Manual invocation only', g_manual_why: 'Claude will not pick these skills up from their description. They run only as /name commands.',
+      g_isolated: 'No links', g_isolated_why: 'They reference nothing and nothing references them. Worth checking for duplicates.',
+      fix_broken: 'Replace {to} in {file} with an installed skill or remove the reference. If the skill is needed, install it.',
+      fix_outside: 'Put {to} in the skill folder (for example scripts/) and run it from there, or document in SKILL.md where the file comes from.',
+      fix_idle: 'Say in SKILL.md when to run {to}. If another script imports it as a module, nothing is wrong. If not, the file can go.',
+      fix_manual: 'The frontmatter has disable-model-invocation: true. That is right if the skill should only run by hand. Otherwise remove the line and Claude will invoke the skill from its description.',
+      fix_isolated: 'A self-contained skill with no references. That is fine, but check whether another skill does the same job and the two should merge.',
+      t_call: 'calls', t_recommend: 'recommends', t_mention: 'mentions', t_runs: 'runs', t_idle: 'not mentioned',
+      v_call: 'calls', v_recommend: 'recommends', v_mention: 'mentions', v_runs: 'runs', v_idle: 'ships without mentioning',
+      k_call: 'calls', k_recommend: 'recommends', k_mention: 'mentions', k_runs: 'scripts', k_idle: 'unmentioned',
+      tk_agent: 'agent', tk_missing: 'missing skill', tk_script: 'script', tk_skill: 'skill',
+      loc_in_skill: 'in skill folder', loc_in_plugin: 'in plugin', loc_outside: 'outside folder',
+      src_own: 'own skill', src_plugin: 'skill from plugin {p}', src_builtin: 'built-in skill', cmd_plugin: 'command from plugin {p}',
+      missingShort: 'missing', notInstalled: 'not installed', agentMeta: 'agent · {n} calls', missingMeta: 'not installed · {n} refs',
+      scr: 'scr.', manualMeta: '/manual', probs: 'issues',
+      ego: 'Neighbourhood', map: 'Map', viewAria: 'Graph view', back: '← Back', backAria: 'Go back to the previous item', d1: '1 step', d2: '2 steps', depthAria: 'Neighbourhood depth', kindsAria: 'Link types',
+      legend: 'Legend', legendHide: 'Hide legend', lgCards: 'Cards', lgLinks: 'Links', lgHub: 'hub: 3+ items reference it', lgRoot: 'nothing references it', lgIso: 'no links',
+      lgAgent: 'agent', lgMissing: 'missing skill', lgOutside: 'script outside folder', lgBroken: 'to a missing skill', lgHi: 'selected link', lgOut: 'used by the selection', lgIn: 'uses the selection',
+      tipClick: 'Click to open the evidence', emptyPick: 'Pick a problem or skill on the left to see its neighbourhood here.', emptyKinds: '{n} has no links of the selected types.', allKinds: 'Show all types',
+      canvasEgo: 'Neighbourhood of {n}', canvasMap: 'Map of all skills',
+      insEmpty: 'Pick a problem, skill or link to see the evidence and what to do about it.', close: 'Close', toList: '← Back to list',
+      where: 'Where it is written', mentionsInFile: '{n} mentions in the file', mentions: '{n} mentions', fixH: 'How to fix',
+      evidence: 'Evidence', noEvidence: 'The file ships in the folder, but its name never appears in the instructions.', open: 'Open',
+      agentLede: 'A subagent launched by the skills below. It is not installed as a skill on its own.',
+      missingLede: 'No installed skill has this name, so references to it lead nowhere. Fix the text in the skills below or install this skill.',
+      roleHub: 'hub: {n} items reference it', roleRoot: 'nothing references it', roleIso: 'no links',
+      invManual: 'command /{n} only', invAuto: 'automatic from description', filesKb: '{f} files · {k} KB', noContent: 'contents unavailable',
+      moreDesc: 'Full description', lessDesc: 'Collapse description',
+      secIssues: 'Problems in this skill', secIssuesOther: 'Other problems in this skill',
+      inSkill: 'Breaks if you remove it', inSkillSub: 'Skills and commands that reference this skill.', inScript: 'Run by', inAgent: 'Called by', inMissing: 'Referenced by',
+      inNone: 'Nothing references it, so removing it is safe for other skills.',
+      uses: 'Uses', usesNone: 'References no other skills or agents.', runs: 'Runs scripts', runsNone: 'Runs no scripts.', idle: 'Unmentioned scripts',
+      evAria: 'Open evidence: {a} {v} {b}', scriptIn: 'script', agentWord: 'agent',
+      viewOverview: 'Overview', viewGraph: 'Dependencies', viewsAria: 'Sections',
+      collapseQ: 'Collapse list', expandQ: 'Expand list', collapseI: 'Collapse details', expandI: 'Expand details', railQ: 'Problems and skills', railI: 'Details',
+      task: 'Task for an agent', taskCopy: 'Copy task for an agent', taskGroup: 'Task for the whole group ({n})', taskCopied: 'Copied. Paste it into the chat with Claude.',
+      taskCopyFail: 'Could not copy automatically: the text is selected below, copy it by hand.', taskPreview: 'Show task text',
+      taskHint: 'The agent first verifies the problem in the live files and only then fixes it. Where your decision is needed, it offers options with a recommended one and waits for your choice.',
+      isoFilter: 'only without links', isoInfo: 'Skills without links are not a problem: they are self-contained. The filter helps spot possible duplicates.',
+      kSkills: 'Skills', kSkillsSub: '{o} own · {p} from plugins · {b} built-in', kCommands: 'Plugin commands', kAgents: 'Agents', kLinks: 'Links between skills', kScripts: 'Script runs',
+      kProblems: 'Problems', kProblemsSub: 'in {n} skills', ovProblems: 'What to fix', ovOpen: 'Open', ovNoProblems: 'No problems found.',
+      ovSources: 'Where skills come from', ovSourcesSub: 'Skills and commands per source; the dark part runs only by explicit invocation.', ovTop: 'Most depended on', ovTopSub: 'How many skills, commands and agents reference each one.',
+      ovCatalog: 'Catalog', thName: 'Name', thSource: 'Source', thInv: 'Invocation', thIn: 'In', thOut: 'Out', thScripts: 'Scripts', thIssues: 'Problems',
+      fAll: 'all', fOwn: 'own', fPlugin: 'plugins', fBuiltin: 'built-in', fManual: 'manual only', shown: 'Showing {n} of {t}', catalogNone: 'Nothing matches these filters.',
+      srcGroupOwn: 'own', srcGroupBuiltin: 'built-in', invAutoS: 'auto', invManualS: 'manual', catalogSearch: 'Search the catalog',
+      inactiveTag: 'installed but inactive', noteH: 'Scanner note',
+      org_project: 'project skill', org_synced: 'synced from the Claude account', org_account: 'Claude account skill', org_sandbox: 'from the claude.ai sandbox', org_custom: 'from a --root folder'
+    }
+  };
+  var LANG = (function () {
+    try { var s = localStorage.getItem('sg-lang'); if (s && I18N[s]) return s; } catch (e) { /* storage may be blocked */ }
+    return I18N[CFG.lang] ? CFG.lang : 'uk';
+  })();
+  function t(k, v) {
+    var s = (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
+    if (v) Object.keys(v).forEach(function (n) { s = s.split('{' + n + '}').join(v[n]); });
+    return s;
+  }
+
+  var css = function (n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
+  var COL = {};
+  ['--canvas', '--on-canvas', '--c-bad', '--c-focus', '--c-out', '--c-in', '--c-agent', '--hub', '--mm-node', '--mm-script',
+   '--e-call', '--e-rec', '--e-mention', '--e-script', '--e-idle', '--src-own', '--src-plugin', '--src-builtin'].forEach(function (k) { COL[k] = css(k); });
+  var EDGE_VAR = { call: '--e-call', recommend: '--e-rec', mention: '--e-mention', runs: '--e-script', idle: '--e-idle' };
+
+  /* ---------- data ---------- */
+  var SKILLS = new Map(DATA.skills.map(function (s) { return [s.name, s]; }));
+  var LINKS = DATA.links;
+  var LINK = new Map(LINKS.map(function (l) { return [l.id, l]; }));
+  var SNAP = (DATA.snapshot || '').split('-').reverse().join('.');
+  var isScript = function (l) { return l.target_kind === 'script'; };
+  var nid = function (name) { return 'n:' + name; };
+  var scriptOwner = function (l) { var s = SKILLS.get(l.from); return l.location === 'in-plugin' && s && s.package ? s.package : l.from; };
+  var scriptId = function (l) { return 's:' + scriptOwner(l) + '/' + l.to; };
+  var targetId = function (l) { return isScript(l) ? scriptId(l) : nid(l.to); };
+  var KINDS = ['call', 'recommend', 'mention', 'runs', 'idle'];
+  var EGO_ONLY = { runs: 1, idle: 1 };
+  var DEFAULT_KINDS = ['call', 'recommend', 'mention', 'runs'];
+  var KIND_COUNT = {};
+  KINDS.forEach(function (k) { KIND_COUNT[k] = LINKS.filter(function (l) { return l.type === k; }).length; });
+  var tkLabel = function (k) { return t('tk_' + k); };
+  var locLabel = function (l) { return l ? t('loc_' + l.replace('-', '_')) : ''; };
+
+  var SL = LINKS.filter(function (l) { return !isScript(l); });
+  var inDeg = new Map(), outDeg = new Map(), scriptCnt = new Map();
+  SL.forEach(function (l) {
+    outDeg.set(nid(l.from), (outDeg.get(nid(l.from)) || 0) + 1);
+    inDeg.set(nid(l.to), (inDeg.get(nid(l.to)) || 0) + 1);
+  });
+  LINKS.forEach(function (l) { if (l.type === 'runs') scriptCnt.set(l.from, (scriptCnt.get(l.from) || 0) + 1); });
+  var KIND_OF = new Map();
+  LINKS.forEach(function (l) { if (!isScript(l)) KIND_OF.set(l.to, l.target_kind); });
+  var NOTE_OF = new Map();
+  LINKS.forEach(function (l) { if (l.note && !NOTE_OF.has(l.to)) NOTE_OF.set(l.to, l.note); });
+  var ISOLATED = DATA.skills.filter(function (s) { return !inDeg.get(nid(s.name)) && !outDeg.get(nid(s.name)); })
+    .sort(function (a, b) { return a.name.localeCompare(b.name); });
+
+  /* ---------- problems ---------- */
+  var mkLinkItem = function (prefix) { return function (l) { return { key: prefix + l.id, node: nid(l.from), edge: l.id, a: l.from, b: l.to, l: l }; }; };
+  var GROUPS = [
+    { key: 'broken', tone: 'bad', items: SL.filter(function (l) { return l.target_kind === 'missing' && l.type !== 'mention'; }).map(mkLinkItem('b:')) },
+    { key: 'outside', tone: 'bad', items: LINKS.filter(function (l) { return l.type === 'runs' && l.location === 'outside'; }).map(mkLinkItem('o:')) },
+    { key: 'idle', tone: 'warn', items: LINKS.filter(function (l) { return l.type === 'idle'; }).map(mkLinkItem('i:')) },
+    { key: 'manual', tone: 'warn', items: DATA.skills.filter(function (s) { return s.invocation === 'manual'; }).sort(function (a, b) { return a.name.localeCompare(b.name); })
+        .map(function (s) { return { key: 'm:' + s.name, node: nid(s.name), a: s.name }; }) }
+  ];
+  var ISO_SET = new Set(ISOLATED.map(function (s) { return s.name; }));
+  var GROUP = new Map(GROUPS.map(function (g) { return [g.key, g]; }));
+  var ISSUE = new Map(), ISSUES_OF = new Map();
+  GROUPS.forEach(function (g) {
+    g.items.forEach(function (it) {
+      it.group = g.key; ISSUE.set(it.key, it);
+      if (!ISSUES_OF.has(it.node)) ISSUES_OF.set(it.node, []);
+      ISSUES_OF.get(it.node).push(it);
+    });
+  });
+  var ISSUE_TOTAL = GROUPS.reduce(function (s, g) { return s + g.items.length; }, 0);
+  var gTitle = function (k) { return t('g_' + k); };
+
+  function codeText(str, codes) {
+    // render {to}/{file} placeholders as <code>
+    var parts = [], rest = str, i = 0;
+    var keys = Object.keys(codes);
+    while (rest.length) {
+      var best = -1, bk = null;
+      keys.forEach(function (k) { var p = rest.indexOf('{' + k + '}'); if (p >= 0 && (best < 0 || p < best)) { best = p; bk = k; } });
+      if (best < 0) { parts.push(rest); break; }
+      parts.push(rest.slice(0, best));
+      parts.push(h('code', { key: i++ }, codes[bk]));
+      rest = rest.slice(best + bk.length + 2);
+    }
+    return parts;
+  }
+  function plainFix(it) {
+    var l = it.l || {};
+    return (I18N[LANG]['fix_' + it.group] || I18N.en['fix_' + it.group]).split('{to}').join(l.to || '').split('{file}').join(l.src || l.file || '');
+  }
+  function taskText(items) {
+    var uk = LANG === 'uk', L = [];
+    L.push(uk ? 'Перевір і виправ проблеми зі skills, знайдені на сторінці skill-graph (знімок ' + SNAP + ').'
+              : 'Verify and fix the skill problems found on the skill-graph page (snapshot ' + SNAP + ').');
+    L.push(uk ? 'Якщо встановлено skill skill-graph, працюй за його протоколом references/fix-protocol.md. Коротко:'
+              : 'If the skill-graph skill is installed, follow its references/fix-protocol.md. In short:');
+    L.push(uk ? '1. Спершу підтверди кожну проблему в живих файлах: відкрий файл, знайди рядок-доказ (рядок міг зсунутися - шукай за текстом), перевір, що проблема досі є і що це не хибний збіг евристики.'
+              : '1. First confirm each problem in the live files: open the file, find the evidence line (it may have moved - search by text), check that the problem still exists and is not a heuristic false match.');
+    L.push(uk ? '2. Не підтвердилась - поясни одним реченням і нічого не змінюй.' : '2. Not confirmed - explain in one sentence and change nothing.');
+    L.push(uk ? '3. Підтвердилась і виправлення однозначне - виправ і покажи, що змінилось.' : '3. Confirmed and the fix is unambiguous - fix it and show what changed.');
+    L.push(uk ? '4. Потрібне моє рішення - файли не змінюй: дай 2-3 варіанти з наслідками в один рядок, познач рекомендований і чекай мого вибору.'
+              : '4. My decision is needed - do not change files: give 2-3 options with one-line consequences, mark the recommended one and wait for my choice.');
+    L.push(uk ? '5. Де змінювати: skill у ~/.claude/skills чи .claude/skills проєкту редагуй на місці й покажи diff. Skill акаунта Claude (claude.ai, Claude Desktop, теки synced) - копія лише для читання: пропонуй повний оновлений SKILL.md через інструмент пропозиції skills або файлом .skill. Skill з плагіна змінюють у джерелі плагіна, а не в ~/.claude/plugins/cache, і лише з мого рішення.'
+              : '5. Where to change: a skill in ~/.claude/skills or the project\'s .claude/skills is edited in place, show the diff. A Claude account skill (claude.ai, Claude Desktop, synced folders) is a read-only copy: propose a full updated SKILL.md via the skill-proposal tool or as a .skill file. A plugin skill is changed in the plugin source, not in ~/.claude/plugins/cache, and only with my decision.');
+    L.push(uk ? '6. Наприкінці - таблиця: проблема → статус (не підтверджено / виправлено / чекає рішення) → що зроблено.'
+              : '6. Finish with a table: problem → status (not confirmed / fixed / awaiting decision) → what was done.');
+    if (DATA.profile) L.push((uk ? 'Знімок зроблено в середовищі: ' : 'Snapshot taken in: ') + DATA.profile + (DATA.env ? ' / ' + DATA.env : '') + '.');
+    L.push('');
+    L.push(uk ? 'Проблеми:' : 'Problems:');
+    items.forEach(function (it, i) {
+      var l = it.l, sk = SKILLS.get(it.node.slice(2));
+      L.push((i + 1) + '. [' + gTitle(it.group) + '] ' + (l ? l.from + ' ' + t('v_' + l.type) + ' ' + l.to : it.a));
+      if (sk && sk.path) L.push('   Skill: ' + sk.name + ' (' + sk.path + ')');
+      if (l) {
+        if (l.src) L.push('   ' + (uk ? 'Файл' : 'File') + ': ' + l.src + (l.line ? ', ' + (uk ? 'рядок ' : 'line ') + l.line : ''));
+        if (l.type === 'runs' || l.type === 'idle') L.push('   ' + (uk ? 'Скрипт' : 'Script') + ': ' + l.file);
+        if (l.evidence) L.push('   ' + (uk ? 'Доказ' : 'Evidence') + ': "' + l.evidence + '"');
+        if (l.note) L.push('   ' + (uk ? 'Примітка сканера' : 'Scanner note') + ': ' + l.note);
+      }
+      L.push('   ' + (uk ? 'Чому це проблема' : 'Why it matters') + ': ' + t('g_' + it.group + '_why'));
+      L.push('   ' + (uk ? 'Можливе виправлення' : 'Possible fix') + ': ' + plainFix(it));
+    });
+    return L.join('\n');
+  }
+  function copyLegacy(text) {
+    // sandboxed iframes and some file:// contexts refuse the async clipboard; execCommand still works there
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copyText(text, onOk, onFail) {
+    var fallback = function () { if (copyLegacy(text)) onOk(); else onFail(); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(onOk, fallback); return; }
+    } catch (e) { /* fall through */ }
+    fallback();
+  }
+  function TaskBox(p) {
+    var mS = useState(''), msg = mS[0], setMsg = mS[1];
+    var ref = useRef(null), det = useRef(null);
+    var text = taskText(p.items);
+    var copy = function () {
+      copyText(text, function () { setMsg(t('taskCopied')); }, function () {
+        setMsg(t('taskCopyFail'));
+        if (det.current) det.current.open = true;
+        setTimeout(function () { if (ref.current) { ref.current.focus(); ref.current.select(); } }, 30);
+      });
+    };
+    if (p.compact) {
+      return h('div', { className: 'task compact' },
+        h('button', { type: 'button', className: 'btn small', onClick: copy }, p.label),
+        msg ? h('span', { className: 'task-msg', role: 'status' }, msg) : null,
+        h('details', { ref: det, className: 'task-prev hidden-prev' }, h('summary', null, t('taskPreview')),
+          h('textarea', { ref: ref, readOnly: true, value: text, rows: 8, 'aria-label': t('task') })));
+    }
+    return h('section', { className: 'task' },
+      h('h3', null, t('task')),
+      h('p', { className: 'task-hint' }, t('taskHint')),
+      h('div', { className: 'task-row' },
+        h('button', { type: 'button', className: 'btn primary', onClick: copy }, p.label || t('taskCopy')),
+        msg ? h('span', { className: 'task-msg', role: 'status' }, msg) : null),
+      h('details', { ref: det, className: 'task-prev' }, h('summary', null, t('taskPreview')),
+        h('textarea', { ref: ref, readOnly: true, value: text, rows: 12, 'aria-label': t('task') })));
+  }
+
+  function fixText(it) {
+    var l = it.l || {};
+    return codeText(I18N[LANG]['fix_' + it.group] || I18N.en['fix_' + it.group], { to: l.to || '', file: l.src || l.file || '' });
+  }
+
+  /* ---------- node model ---------- */
+  function nodeInfo(id) {
+    if (id.indexOf('s:') === 0) {
+      var rest = id.slice(2), cut = rest.indexOf('/');
+      var any = LINKS.find(function (l) { return isScript(l) && scriptId(l) === id; });
+      return { id: id, name: rest.slice(cut + 1), owner: rest.slice(0, cut), kind: 'script', role: 'script', loc: any ? any.location : '' };
+    }
+    var nm = id.slice(2), s = SKILLS.get(nm);
+    var kind = s ? 'skill' : (KIND_OF.get(nm) || 'skill');
+    var i = inDeg.get(id) || 0, o = outDeg.get(id) || 0;
+    var role = kind !== 'skill' ? 'other' : i >= 3 ? 'hub' : (i === 0 && o > 0) ? 'root' : (i === 0 && o === 0) ? 'isolated' : 'normal';
+    return { id: id, name: nm, kind: kind, role: role, inC: i, outC: o, source: s && s.source, scripts: scriptCnt.get(nm) || 0, invocation: s && s.invocation,
+      issues: (ISSUES_OF.get(id) || []).filter(function (x) { return x.group === 'broken' || x.group === 'outside'; }).length };
+  }
+  function metaText(n) {
+    if (n.kind === 'script') return null;
+    if (n.kind === 'agent') return t('agentMeta', { n: n.inC });
+    if (n.kind === 'missing') return t('missingMeta', { n: n.inC });
+    var parts = [n.inC + ' in', n.outC + ' out'];
+    if (n.scripts) parts.push(n.scripts + ' ' + t('scr'));
+    if (n.invocation === 'manual') parts.push(t('manualMeta'));
+    return parts.join(' · ');
+  }
+  function sizeOf(n) {
+    if (n.kind === 'script') return { w: Math.round(Math.max(96, n.name.length * 7 + 26)), h: 30 };
+    var meta = (metaText(n) || '') + (n.issues ? ' · ' + n.issues + ' ' + t('probs') : '');
+    var w = Math.max(n.name.length * 7.9 + 46, meta.length * 7 + 30, 132);
+    return { w: Math.round(Math.min(300, w)), h: 52 };
+  }
+  var srcColor = function (source) { return source === 'own' ? COL['--src-own'] : source === 'plugin' ? COL['--src-plugin'] : COL['--src-builtin']; };
+  var srcLabel = function (s) {
+    if (s.kind === 'command') return t('cmd_plugin', { p: s.package });
+    return s.source === 'own' ? t('src_own') : s.source === 'plugin' ? t('src_plugin', { p: s.package }) : t('src_builtin');
+  };
+
+  /* ---------- views ---------- */
+  function edgeRec(l) { return { l: l, s: nid(l.from), t: targetId(l) }; }
+  function buildEgo(focus, depth, kinds, forced) {
+    if (!focus) return { ids: [], E: [] };
+    var E = LINKS.filter(function (l) { return kinds.has(l.type) || l.id === forced; }).map(edgeRec);
+    var adj = new Map();
+    var push = function (a, b) { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
+    E.forEach(function (e) { push(e.s, e.t); push(e.t, e.s); });
+    var keep = new Set([focus]), frontier = [focus];
+    for (var d = 0; d < depth; d++) {
+      var next = [];
+      frontier.forEach(function (x) {
+        if (x !== focus && x.indexOf('s:') === 0) return; // scripts are leaves
+        (adj.get(x) || []).forEach(function (y) { if (!keep.has(y)) { keep.add(y); next.push(y); } });
+      });
+      frontier = next;
+    }
+    E = E.filter(function (e) {
+      if (!keep.has(e.s) || !keep.has(e.t)) return false;
+      if (depth > 1 && isScript(e.l) && e.s !== focus && e.t !== focus && e.l.id !== forced) return false;
+      return true;
+    });
+    return { ids: Array.from(keep).sort(), E: E };
+  }
+  function buildMap(kinds, focus, forced) {
+    var E = LINKS.filter(function (l) { return (!isScript(l) && kinds.has(l.type)) || l.id === forced; }).map(edgeRec);
+    var ids = new Set();
+    E.forEach(function (e) { ids.add(e.s); ids.add(e.t); });
+    if (focus) ids.add(focus);
+    return { ids: Array.from(ids).sort(), E: E };
+  }
+
+  function layoutGraph(ids, E, dir) {
+    var infos = ids.map(function (id) { var n = nodeInfo(id); var sz = sizeOf(n); n.w = sz.w; n.h = sz.h; return n; });
+    var byId = new Map(infos.map(function (n) { return [n.id, n]; }));
+    var parent = new Map(ids.map(function (i) { return [i, i]; }));
+    var find = function (x) { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+    E.forEach(function (e) { var a = find(e.s), b = find(e.t); if (a !== b) parent.set(a, b); });
+    var comps = new Map();
+    ids.forEach(function (id) { var r = find(id); if (!comps.has(r)) comps.set(r, []); comps.get(r).push(id); });
+    var singles = [], blocks = [];
+    comps.forEach(function (members) {
+      if (members.length === 1) { singles.push(members[0]); return; }
+      var g = new dagre.graphlib.Graph();
+      g.setGraph(dir === 'LR' ? { rankdir: 'LR', nodesep: 16, ranksep: 110, marginx: 0, marginy: 0 } : { rankdir: 'TB', nodesep: 26, ranksep: 86, marginx: 0, marginy: 0 });
+      g.setDefaultEdgeLabel(function () { return {}; });
+      var set = new Set(members);
+      members.forEach(function (id) { var n = byId.get(id); g.setNode(id, { width: n.w, height: n.h }); });
+      E.forEach(function (e) { if (set.has(e.s) && set.has(e.t) && e.s !== e.t) g.setEdge(e.s, e.t); });
+      dagre.layout(g);
+      var pos = members.map(function (id) { var p = g.node(id), n = byId.get(id); return { id: id, x: p.x - n.w / 2, y: p.y - n.h / 2, w: n.w, h: n.h }; });
+      var minX = Math.min.apply(null, pos.map(function (p) { return p.x; }));
+      var minY = Math.min.apply(null, pos.map(function (p) { return p.y; }));
+      var W = Math.max.apply(null, pos.map(function (p) { return p.x + p.w; })) - minX;
+      var H = Math.max.apply(null, pos.map(function (p) { return p.y + p.h; })) - minY;
+      blocks.push({ W: W, H: H, pos: pos.map(function (p) { return { id: p.id, x: p.x - minX, y: p.y - minY }; }) });
+    });
+    blocks.sort(function (a, b) { return b.W * b.H - a.W * a.H; });
+    if (singles.length) {
+      singles.sort();
+      var cols = Math.max(1, Math.ceil(Math.sqrt(singles.length * 1.4)));
+      var cw = Math.max.apply(null, singles.map(function (id) { return byId.get(id).w; })) + 18;
+      blocks.push({ W: cols * cw - 18, H: Math.ceil(singles.length / cols) * 68 - 16, pos: singles.map(function (id, i) { return { id: id, x: (i % cols) * cw, y: Math.floor(i / cols) * 68 }; }) });
+    }
+    var area = blocks.reduce(function (s, b) { return s + (b.W + 90) * (b.H + 90); }, 0);
+    var maxW = Math.max(blocks.length ? blocks[0].W : 0, Math.sqrt(area) * 1.8);
+    var x = 0, y = 0, rowH = 0, out = new Map(), compOf = new Map();
+    blocks.forEach(function (b, bi) {
+      if (x > 0 && x + b.W > maxW) { x = 0; y += rowH + 110; rowH = 0; }
+      b.pos.forEach(function (p) { out.set(p.id, { x: p.x + x, y: p.y + y }); compOf.set(p.id, bi); });
+      x += b.W + 110; rowH = Math.max(rowH, b.H);
+    });
+    return infos.map(function (n) {
+      n.comp = compOf.get(n.id);
+      n.dir = dir;
+      var label = n.kind === 'script' ? t('scriptIn') + ' ' + n.name + ' · ' + n.owner
+        : n.kind === 'skill' ? n.name + ', ' + n.inC + ' in, ' + n.outC + ' out'
+        : tkLabel(n.kind) + ' ' + n.name;
+      return { id: n.id, type: 'sg', position: out.get(n.id), width: n.w, height: n.h, data: n, ariaLabel: label, ariaRole: 'button' };
+    });
+  }
+
+  function edgeObjs(E, o) {
+    return E.map(function (e) {
+      var l = e.l, broken = l.target_kind === 'missing', hi = l.id === o.hiEdge;
+      var dir = o.mode === 'map' && o.focus ? (e.s === o.focus ? 'out' : e.t === o.focus ? 'in' : 'dim') : '';
+      var color = hi ? COL['--c-focus'] : broken ? COL['--c-bad'] : dir === 'out' ? COL['--c-out'] : dir === 'in' ? COL['--c-in'] : COL[EDGE_VAR[l.type]];
+      var cls = { call: 'call', recommend: 'rec', mention: 'mention', runs: 'script', idle: 'idle' }[l.type];
+      var obj = {
+        id: l.id, source: e.s, target: e.t, type: 'default',
+        className: 'e-' + cls + (dir ? ' edge--' + dir : '') + (hi ? ' edge--hi' : ''),
+        style: { stroke: color },
+        markerEnd: l.type === 'idle' ? undefined : { type: RF.MarkerType.ArrowClosed, width: 14, height: 14, color: color },
+        interactionWidth: 18, zIndex: hi ? 6 : (dir === 'out' || dir === 'in') ? 3 : 0,
+        ariaLabel: l.from + ' ' + t('v_' + l.type) + ' ' + l.to, focusable: true
+      };
+      if (o.mode === 'ego' && (!isScript(l) || hi)) {
+        obj.label = t('t_' + l.type) + (broken ? ' · ' + t('missingShort') : '');
+        obj.labelStyle = { fill: color, fontSize: 11.5, fontFamily: 'IBM Plex Sans, system-ui, sans-serif', fontWeight: 500 };
+        obj.labelShowBg = true;
+        obj.labelBgStyle = { fill: COL['--canvas'], fillOpacity: 0.92 };
+        obj.labelBgPadding = [5, 2];
+        obj.labelBgBorderRadius = 4;
+      }
+      return obj;
+    });
+  }
+
+  /* ---------- graph ---------- */
+  function SgNode(props) {
+    var d = props.data;
+    var meta = metaText(d);
+    var kindAttr = { skill: 'Skill', agent: 'Агент', missing: 'Відсутній skill', script: 'Скрипт' }[d.kind];
+    var locAttr = d.loc === 'outside' ? 'Поза папкою' : '';
+    return h('div', { className: 'node', 'data-role': d.role, 'data-kind': kindAttr, 'data-loc': locAttr, 'data-state': d.state || '', title: d.kind === 'script' ? d.owner + '/' + d.name : d.name },
+      h(RF.Handle, { type: 'target', position: d.dir === 'LR' ? RF.Position.Left : RF.Position.Top, className: 'node__handle', isConnectable: false }),
+      h('span', { className: 'node__label' },
+        d.kind === 'skill' ? h('i', { className: 'dot', style: { background: srcColor(d.source) } }) : null,
+        h('span', null, d.name)),
+      meta ? h('span', { className: 'node__meta' }, meta, d.issues ? h('span', { className: 'bad' }, ' · ' + d.issues + ' ' + t('probs')) : null) : null,
+      h(RF.Handle, { type: 'source', position: d.dir === 'LR' ? RF.Position.Right : RF.Position.Bottom, className: 'node__handle', isConnectable: false }));
+  }
+  var NODE_TYPES = { sg: SgNode };
+
+  function Graph(p) {
+    var rf = RF.useReactFlow();
+    var wrap = useRef(null);
+    var dir = p.mode === 'ego' && !p.portrait ? 'LR' : 'TB';
+    var key = p.mode + '|' + dir + '|' + p.lang + '|' + p.view.ids.join('|') + '#' + p.view.E.map(function (e) { return e.l.id; }).join(',');
+    var laid = useMemo(function () { return layoutGraph(p.view.ids, p.view.E, dir); }, [key]);
+    var st = RF.useNodesState(laid), nodes = st[0], setNodes = st[1], onNodesChange = st[2];
+    var tipS = useState(null), tip = tipS[0], setTip = tipS[1];
+
+    var fit = useCallback(function () {
+      if (!laid.length) return;
+      if (p.mode === 'ego' && p.focus) {
+        var near = new Set([p.focus]);
+        p.view.E.forEach(function (e) { if (e.s === p.focus) near.add(e.t); if (e.t === p.focus) near.add(e.s); });
+        rf.fitView({ nodes: Array.from(near).map(function (id) { return { id: id }; }), padding: 0.18, minZoom: 0.7, maxZoom: 1.1, duration: DUR });
+        return;
+      }
+      if (laid.length <= 28) { rf.fitView({ padding: 0.18, maxZoom: 1.1, duration: DUR }); return; }
+      var main = laid.filter(function (n) { return n.data.comp === 0; }).map(function (n) { return { id: n.id }; });
+      rf.fitView({ nodes: main, padding: 0.12, minZoom: 0.75, maxZoom: 1, duration: DUR });
+    }, [laid, p.mode, p.focus]);
+    useEffect(function () {
+      setNodes(laid);
+      var tm = setTimeout(fit, 50);
+      return function () { clearTimeout(tm); };
+    }, [laid]);
+    useEffect(function () {
+      if (p.mode !== 'map' || !p.focus || !p.centerTick) return;
+      var tm = setTimeout(function () {
+        var n = rf.getNode(p.focus);
+        if (!n) return;
+        rf.setCenter(n.position.x + (n.width || 150) / 2, n.position.y + 26, { zoom: Math.max(rf.getZoom(), 0.9), duration: DUR });
+      }, 70);
+      return function () { clearTimeout(tm); };
+    }, [p.centerTick]);
+
+    var neighbor = useMemo(function () {
+      var m = new Map();
+      if (p.mode === 'map' && p.focus) p.view.E.forEach(function (e) {
+        if (e.s === p.focus) m.set(e.t, 'out');
+        if (e.t === p.focus && !m.has(e.s)) m.set(e.s, 'in');
+      });
+      return m;
+    }, [p.focus, p.view, p.mode]);
+    var hiNodes = useMemo(function () {
+      var l = p.hiEdge && LINK.get(p.hiEdge);
+      return l ? new Set([nid(l.from), targetId(l)]) : new Set();
+    }, [p.hiEdge]);
+    var styled = useMemo(function () {
+      return nodes.map(function (n) {
+        var s = n.id === p.focus ? 'focus' : hiNodes.has(n.id) ? 'hi' : (p.mode === 'map' && p.focus) ? (neighbor.get(n.id) || 'dim') : '';
+        return Object.assign({}, n, { selected: n.id === p.focus, data: Object.assign({}, n.data, { state: s }) });
+      });
+    }, [nodes, p.focus, neighbor, hiNodes, p.mode]);
+    var edges = useMemo(function () { return edgeObjs(p.view.E, { mode: p.mode, focus: p.focus, hiEdge: p.hiEdge }); }, [p.view, p.mode, p.focus, p.hiEdge, p.lang]);
+
+    var moveTip = function (ev, edge) {
+      var r = wrap.current.getBoundingClientRect();
+      var x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
+      if (x + 330 > r.width) x = Math.max(8, ev.clientX - r.left - 334);
+      if (y + 140 > r.height) y = Math.max(8, ev.clientY - r.top - 140);
+      setTip({ x: x, y: y, l: LINK.get(edge.id) });
+    };
+    var onKey = function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var n = e.target.closest && e.target.closest('.react-flow__node');
+      if (n) { e.preventDefault(); p.onNode(n.getAttribute('data-id')); return; }
+      var ed = e.target.closest && e.target.closest('.react-flow__edge');
+      if (ed) { e.preventDefault(); p.onEdge(ed.getAttribute('data-id')); }
+    };
+
+    return h('div', { ref: wrap, style: { position: 'absolute', inset: 0 }, onKeyDown: onKey },
+      h(RF.ReactFlow, {
+        nodes: styled, edges: edges, nodeTypes: NODE_TYPES, onNodesChange: onNodesChange,
+        onNodeClick: function (ev, n) { p.onNode(n.id); },
+        onEdgeClick: function (ev, ed) { p.onEdge(ed.id); },
+        onPaneClick: function () { setTip(null); p.onPane(); },
+        onEdgeMouseEnter: moveTip, onEdgeMouseMove: moveTip,
+        onEdgeMouseLeave: function () { setTip(null); },
+        onMoveStart: function () { setTip(null); },
+        onInit: fit, minZoom: 0.08, maxZoom: 2.5, colorMode: 'dark',
+        nodesConnectable: false, edgesFocusable: true, elementsSelectable: true, selectNodesOnDrag: false,
+        proOptions: { hideAttribution: false }
+      },
+        h(RF.Background, { variant: RF.BackgroundVariant.Dots, gap: 22, size: 1.2, color: '#2a313c' }),
+        h(RF.Controls, { showInteractive: false, position: 'bottom-right', fitViewOptions: { padding: 0.15, maxZoom: 1.1 } }),
+        p.mode === 'map' && !p.compact ? h(RF.MiniMap, {
+          position: 'top-right', pannable: true, zoomable: true, maskColor: 'rgba(8, 10, 14, .55)', nodeStrokeWidth: 0,
+          style: { marginTop: '56px' },
+          nodeColor: function (n) {
+            var d = n.data || {};
+            if (d.kind === 'missing') return COL['--c-bad'];
+            if (d.kind === 'agent') return COL['--c-agent'];
+            if (d.kind === 'script') return COL['--mm-script'];
+            if (n.id === p.focus) return COL['--on-canvas'];
+            return d.role === 'hub' ? COL['--hub'] : COL['--mm-node'];
+          }
+        }) : null),
+      tip && tip.l ? h('div', { className: 'ctip', style: { left: tip.x + 'px', top: tip.y + 'px' } },
+        h('div', { className: 'h' }, tip.l.from + ' → ' + tip.l.to),
+        h('div', null, t('t_' + tip.l.type) + (tip.l.target_kind !== 'skill' ? ' · ' + tkLabel(tip.l.target_kind) : '') + (tip.l.location ? ' · ' + locLabel(tip.l.location) : '')),
+        h('div', { className: 'w' }, tip.l.file),
+        tip.l.evidence ? h('div', { className: 'e' }, tip.l.evidence) : null,
+        h('div', { className: 'hint' }, t('tipClick'))) : null);
+  }
+
+  /* ---------- small pieces ---------- */
+  function EdgeSwatch(p) {
+    var dash = p.k === 'recommend' ? '6 3' : (p.k === 'mention' || p.k === 'idle') ? '1.5 3' : null;
+    var col = p.color || COL[EDGE_VAR[p.k]];
+    return h('svg', { width: 22, height: 8, 'aria-hidden': 'true' },
+      h('line', { x1: 1, x2: 21, y1: 4, y2: 4, stroke: col, strokeWidth: p.k === 'runs' ? 1.2 : 2, strokeDasharray: dash, strokeLinecap: 'round' }));
+  }
+  var TCLS = { call: 't-call', recommend: 't-rec', mention: 't-mention', runs: 't-script', idle: 't-idle' };
+  function TypeTag(p) { return h('span', { className: 'tag ' + TCLS[p.type] }, t('t_' + p.type)); }
+
+  function Search(p) {
+    var qS = useState(''), q = qS[0], setQ = qS[1];
+    var openS = useState(false), open = openS[0], setOpen = openS[1];
+    var actS = useState(0), act = actS[0], setAct = actS[1];
+    var ref = useRef(null);
+    var pool = useMemo(function () {
+      var m = new Map();
+      DATA.skills.forEach(function (s) { m.set(nid(s.name), { id: nid(s.name), name: s.name, kind: srcLabel(s) }); });
+      LINKS.forEach(function (l) {
+        var id = targetId(l);
+        if (m.has(id)) return;
+        m.set(id, { id: id, name: l.to, kind: isScript(l) ? t('scriptIn') + ' · ' + scriptOwner(l) : tkLabel(l.target_kind) });
+      });
+      return Array.from(m.values());
+    }, [p.lang]);
+    var q2 = q.trim().toLowerCase();
+    var res = q2 ? pool.filter(function (x) { return x.name.toLowerCase().indexOf(q2) >= 0; })
+      .sort(function (a, b) { return a.name.toLowerCase().indexOf(q2) - b.name.toLowerCase().indexOf(q2) || a.name.length - b.name.length; })
+      .slice(0, 12) : [];
+    useEffect(function () {
+      var onKey = function (e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (ref.current) ref.current.focus(); }
+      };
+      window.addEventListener('keydown', onKey);
+      return function () { window.removeEventListener('keydown', onKey); };
+    }, []);
+    var pick = function (x) { p.onPick(x.id); setQ(''); setOpen(false); if (ref.current) ref.current.blur(); };
+    return h('div', { className: 'search' },
+      h('input', {
+        id: 'sg-search', ref: ref, type: 'search', value: q, placeholder: t('search'), autoComplete: 'off',
+        'aria-label': t('searchAria'), role: 'combobox', 'aria-expanded': open && q2.length > 0, 'aria-controls': 'sg-results',
+        onChange: function (e) { setQ(e.target.value); setOpen(true); setAct(0); },
+        onFocus: function () { setOpen(true); },
+        onBlur: function () { setTimeout(function () { setOpen(false); }, 150); },
+        onKeyDown: function (e) {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setAct(Math.min(act + 1, res.length - 1)); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setAct(Math.max(act - 1, 0)); }
+          else if (e.key === 'Enter' && res[act]) { pick(res[act]); }
+          else if (e.key === 'Escape') { setOpen(false); e.target.blur(); }
+        }
+      }),
+      h('kbd', null, 'Ctrl K'),
+      open && q2 ? h('div', { className: 'results', role: 'listbox', id: 'sg-results' },
+        res.length ? res.map(function (x, i) {
+          return h('button', { key: x.id, type: 'button', role: 'option', 'aria-selected': i === act, onMouseDown: function (e) { e.preventDefault(); pick(x); } },
+            h('span', { className: 'nm' }, x.name), h('span', { className: 'k' }, x.kind));
+        }) : h('div', { className: 'none' }, t('searchNone', { q: q.trim() }))) : null);
+  }
+
+  /* ---------- queue ---------- */
+  function Chevron(p) {
+    return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true', style: { transform: p.dir === 'left' ? 'rotate(180deg)' : 'none' } },
+      h('path', { d: 'M6 3l5 5-5 5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+  }
+  function Rail(p) {
+    return h('div', { className: 'rail ' + p.side },
+      h('button', { type: 'button', className: 'rail-btn', onClick: p.onOpen, 'aria-label': p.label, title: p.label }, h(Chevron, { dir: p.side === 'left' ? 'right' : 'left' })),
+      h('span', { className: 'rail-label', 'aria-hidden': 'true' }, p.text));
+  }
+  function Queue(p) {
+    var fS = useState(''), f = fS[0], setF = fS[1];
+    var isoS = useState(false), isoOnly = isoS[0], setIsoOnly = isoS[1];
+    var fq = f.trim().toLowerCase();
+    var list = DATA.skills.filter(function (s) { return (!fq || s.name.toLowerCase().indexOf(fq) >= 0) && (!isoOnly || ISO_SET.has(s.name)); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    return h('nav', { className: 'queue', 'aria-label': t('tabIssues') + ' / ' + t('tabSkills') },
+      h('div', { className: 'tabs', role: 'tablist' },
+        h('button', { type: 'button', role: 'tab', className: 'tab', 'aria-selected': p.tab === 'issues', onClick: function () { p.setTab('issues'); } }, t('tabIssues'), h('b', null, ISSUE_TOTAL)),
+        h('button', { type: 'button', role: 'tab', className: 'tab', 'aria-selected': p.tab === 'skills', onClick: function () { p.setTab('skills'); } }, t('tabSkills'), h('b', null, DATA.skills.length)),
+        p.onCollapse ? h('button', { type: 'button', className: 'collapse-btn', onClick: p.onCollapse, 'aria-label': t('collapseQ'), title: t('collapseQ') }, h(Chevron, { dir: 'left' })) : null),
+      h('div', { className: 'qbody' },
+        p.tab === 'issues'
+          ? GROUPS.map(function (g) {
+            return h('details', { key: g.key, className: 'group', open: g.key !== 'idle' },
+              h('summary', null,
+                h('h2', null, gTitle(g.key)),
+                h('span', { className: 'n' + (g.items.length && g.tone ? ' ' + g.tone : '') }, g.items.length),
+                h('p', null, t('g_' + g.key + '_why'))),
+              g.items.length > 1 ? h(TaskBox, { compact: true, items: g.items, label: t('taskGroup', { n: g.items.length }) }) : null,
+              g.items.length ? h('div', { className: 'qitems' }, g.items.map(function (it) {
+                var cur = p.selKey === it.key;
+                return h('button', { key: it.key, type: 'button', className: 'qitem' + (it.b ? ' two' : ''), 'aria-current': cur, onClick: function () { p.onIssue(it); }, title: it.b ? it.a + ' → ' + it.b : it.a },
+                  h('span', { className: 'a' }, it.a),
+                  it.b ? h('span', { className: 'b' + (g.key === 'broken' ? ' bad' : ' dim') }, h('span', { className: 'arr', 'aria-hidden': 'true' }, g.key === 'broken' ? '→ ' : '↳ '), it.b) : null);
+              })) : h('div', { className: 'empty' }, t('groupEmpty')));
+          })
+          : h('div', null,
+            h('input', { id: 'sg-filter', className: 'filter-in', type: 'search', placeholder: t('filter'), 'aria-label': t('filterAria'), value: f, onChange: function (e) { setF(e.target.value); } }),
+            h('label', { className: 'iso-toggle' },
+              h('input', { type: 'checkbox', checked: isoOnly, onChange: function (e) { setIsoOnly(e.target.checked); } }),
+              h('span', null, t('isoFilter') + ' (' + ISOLATED.length + ')')),
+            isoOnly ? h('p', { className: 'iso-info' }, t('isoInfo')) : null,
+            list.length ? list.map(function (s) {
+              var id = nid(s.name);
+              return h('button', { key: s.name, type: 'button', className: 'skrow', 'aria-current': p.focus === id, onClick: function () { p.onNode(id); } },
+                h('span', { className: 'nm' }, h('i', { className: 'dot', style: { background: srcColor(s.source) } }), h('span', null, s.name)),
+                h('span', { className: 'k' }, (inDeg.get(id) || 0) + ' in · ' + (outDeg.get(id) || 0) + ' out'));
+            }) : h('div', { className: 'empty' }, t('filterNone', { q: f.trim() })))));
+  }
+
+  /* ---------- inspector ---------- */
+  function whereLine(l, inFile) {
+    return [l.file, l.count > 1 ? h('span', { key: 'c', className: 'cnt' }, ' · ' + t(inFile ? 'mentionsInFile' : 'mentions', { n: l.count })) : null];
+  }
+  function LinkItem(p) {
+    var l = p.l, out = p.dir === 'out';
+    var otherId = out ? targetId(l) : nid(l.from), other = out ? l.to : l.from;
+    var bad = out && l.target_kind === 'missing';
+    return h('div', { className: 'item' },
+      h('div', { className: 'item-head' },
+        h('button', { type: 'button', className: 'lnk' + (bad ? ' bad' : ''), onClick: function () { p.go(otherId); } }, other),
+        h(TypeTag, { type: l.type }),
+        out && l.target_kind === 'agent' ? h('span', { className: 'tag' }, t('agentWord')) : null,
+        bad ? h('span', { className: 'tag bad' }, t('notInstalled')) : null,
+        l.note ? h('span', { className: 'tag warn', title: l.note }, t('inactiveTag')) : null,
+        isScript(l) && l.location === 'outside' ? h('span', { className: 'tag bad' }, locLabel('outside')) : null),
+      h('button', { type: 'button', className: 'evrow', onClick: function () { p.onEdge(l.id); }, 'aria-label': t('evAria', { a: l.from, v: t('v_' + l.type), b: l.to }) },
+        h('span', { className: 'where' }, whereLine(l, false)),
+        l.evidence ? h('span', { className: 'ev' }, l.evidence) : null));
+  }
+  function Section(p) {
+    if (p.hideEmpty && !p.items.length) return null;
+    return h('section', { className: 'sec' },
+      h('h3', null, p.title, h('span', { className: 'n' }, p.items.length)),
+      p.sub ? h('p', { className: 'sub' }, p.sub) : null,
+      p.items.length ? h('div', { className: 'items' }, p.items) : h('p', { className: 'none' }, p.empty));
+  }
+
+  function NodeDetail(p) {
+    var n = nodeInfo(p.id), s = SKILLS.get(n.name);
+    var moreS = useState(false);
+    var outs = LINKS.filter(function (l) { return nid(l.from) === p.id; });
+    var ins = LINKS.filter(function (l) { return targetId(l) === p.id; });
+    var mk = function (dir) { return function (l) { return h(LinkItem, { key: l.id + dir, l: l, dir: dir, go: p.go, onEdge: p.onEdge }); }; };
+    var issues = (ISSUES_OF.get(p.id) || []).filter(function (it) { return it.key !== p.skipIssue; });
+    var head;
+    if (n.kind === 'script') {
+      head = h('div', { className: 'ins-head' },
+        h('h2', null, h('span', { className: 'mono' }, n.name)),
+        h('div', { className: 'tags' }, h('span', { className: 'tag' }, tkLabel('script')), h('span', { className: 'tag' }, n.owner), n.loc ? h('span', { className: 'tag' + (n.loc === 'outside' ? ' bad' : '') }, locLabel(n.loc)) : null),
+        ins[0] ? h('div', { className: 'where' }, ins[0].file) : null);
+    } else if (!s) {
+      head = h('div', { className: 'ins-head' },
+        h('h2', null, h('span', { className: 'mono' + (n.kind === 'agent' ? '' : ' bad') }, n.name)),
+        h('div', { className: 'tags' }, h('span', { className: 'tag' + (n.kind === 'agent' ? '' : ' bad') }, tkLabel(n.kind))),
+        h('p', { className: 'lede' }, n.kind === 'agent' ? t('agentLede') : t('missingLede')),
+        NOTE_OF.get(n.name) ? h('p', { className: 'lede' }, h('b', null, t('noteH') + ': '), NOTE_OF.get(n.name)) : null);
+    } else {
+      var desc = s.desc || '';
+      var roleTag = { hub: t('roleHub', { n: n.inC }), root: t('roleRoot'), isolated: t('roleIso'), normal: '' }[n.role];
+      head = h('div', { className: 'ins-head' },
+        h('h2', null, h('span', { className: 'mono' }, n.name)),
+        h('div', { className: 'tags' },
+          h('span', { className: 'tag' }, h('i', { className: 'dot', style: { background: srcColor(s.source) } }), srcLabel(s)),
+          s.origin && I18N.en['org_' + s.origin] ? h('span', { className: 'tag' }, t('org_' + s.origin)) : null,
+          s.category && s.category !== s.package ? h('span', { className: 'tag' }, s.category) : null,
+          roleTag ? h('span', { className: 'tag' + (n.role === 'hub' ? ' acc' : '') }, roleTag) : null,
+          h('span', { className: 'tag' + (s.invocation === 'manual' ? ' warn' : '') }, s.invocation === 'manual' ? t('invManual', { n: n.name }) : t('invAuto')),
+          s.files ? h('span', { className: 'tag' }, t('filesKb', { f: s.files, k: s.kb })) : h('span', { className: 'tag' }, t('noContent'))),
+        desc ? h('p', { className: 'desc' + (moreS[0] ? '' : ' clamp') }, desc) : null,
+        desc && desc.length > 320 ? h('button', { type: 'button', className: 'more', onClick: function () { moreS[1](!moreS[0]); }, 'aria-expanded': moreS[0] }, moreS[0] ? t('lessDesc') : t('moreDesc')) : null);
+    }
+    var inTitle = n.kind === 'script' ? t('inScript') : n.kind === 'agent' ? t('inAgent') : n.kind === 'missing' ? t('inMissing') : t('inSkill');
+    return h(React.Fragment, null,
+      head,
+      issues.length ? h('section', { className: 'sec' },
+        h('h3', null, p.skipIssue ? t('secIssuesOther') : t('secIssues'), h('span', { className: 'n' }, issues.length)),
+        h('div', { className: 'issues' }, issues.map(function (it) {
+          return h('button', { key: it.key, type: 'button', className: 'issue-btn', onClick: function () { p.onIssue(it); } },
+            h('span', { className: 'tag ' + (GROUP.get(it.group).tone || '') }, gTitle(it.group).toLowerCase()),
+            it.b ? h('span', { className: 'mono' }, it.b) : null);
+        }))) : null,
+      h(Section, { title: inTitle, sub: n.kind === 'skill' && s ? t('inSkillSub') : null, items: ins.map(mk('in')), empty: t('inNone') }),
+      n.kind === 'skill' && s ? h(Section, { title: t('uses'), items: outs.filter(function (l) { return !isScript(l); }).map(mk('out')), empty: t('usesNone') }) : null,
+      n.kind === 'skill' && s ? h(Section, { title: t('runs'), items: outs.filter(function (l) { return l.type === 'runs'; }).map(mk('out')), empty: t('runsNone') }) : null,
+      n.kind === 'skill' && s ? h(Section, { hideEmpty: true, title: t('idle'), items: outs.filter(function (l) { return l.type === 'idle'; }).map(mk('out')) }) : null);
+  }
+
+  function IssueCard(p) {
+    var it = p.it, g = GROUP.get(it.group), l = it.l;
+    var title;
+    if (l) title = h('h2', null, h('span', { className: 'mono' }, l.from), ' ', h('span', { className: 'verb' }, t('v_' + l.type)), ' ', h('span', { className: 'mono' + (it.group === 'broken' ? ' bad' : '') }, l.to));
+    else title = h('h2', null, h('span', { className: 'mono' }, it.a));
+    return h(React.Fragment, null,
+      h('div', { className: 'ins-head' },
+        h('div', { className: 'tags' }, h('span', { className: 'tag ' + (g.tone || '') }, gTitle(g.key))),
+        title,
+        h('p', { className: 'lede' }, t('g_' + g.key + '_why'))),
+      l ? h('section', { className: 'sec' },
+        h('h3', null, t('where')),
+        h('div', { className: 'where' }, whereLine(l, true)),
+        l.evidence ? h('p', { className: 'quote' }, l.evidence) : null,
+        l.note ? h('p', { className: 'lede' }, h('b', null, t('noteH') + ': '), l.note) : null) : null,
+      h('div', { className: 'fix' }, h('h3', null, t('fixH')), h('p', null, fixText(it))),
+      h(TaskBox, { key: 'task' + it.key, items: [it] }),
+      h('hr', { style: { border: 0, borderTop: '1px solid var(--line)', margin: 0, width: '100%' } }),
+      h(NodeDetail, { id: it.node, go: p.go, onEdge: p.onEdge, onIssue: p.onIssue, skipIssue: it.key }));
+  }
+
+  function EdgeCard(p) {
+    var l = LINK.get(p.id);
+    if (!l) return null;
+    var bad = l.target_kind === 'missing';
+    return h(React.Fragment, null,
+      h('div', { className: 'ins-head' },
+        h('div', { className: 'tags' }, h(TypeTag, { type: l.type }), l.target_kind !== 'skill' ? h('span', { className: 'tag' + (bad ? ' bad' : '') }, tkLabel(l.target_kind)) : null, l.location ? h('span', { className: 'tag' + (l.location === 'outside' ? ' bad' : '') }, locLabel(l.location)) : null),
+        h('h2', null, h('span', { className: 'mono' }, l.from), ' ', h('span', { className: 'verb' }, t('v_' + l.type)), ' ', h('span', { className: 'mono' + (bad ? ' bad' : '') }, l.to))),
+      h('section', { className: 'sec' },
+        h('h3', null, t('evidence')),
+        h('div', { className: 'where' }, whereLine(l, true)),
+        l.evidence ? h('p', { className: 'quote' }, l.evidence) : h('p', { className: 'none' }, t('noEvidence')),
+        l.note ? h('p', { className: 'lede' }, h('b', null, t('noteH') + ': '), l.note) : null),
+      h('div', { className: 'acts' },
+        h('button', { type: 'button', className: 'btn', onClick: function () { p.go(nid(l.from)); } }, t('open') + ' ', h('span', { className: 'mono' }, l.from)),
+        h('button', { type: 'button', className: 'btn', onClick: function () { p.go(targetId(l)); } }, t('open') + ' ', h('span', { className: 'mono' }, l.to))));
+  }
+
+  /* ---------- overview (dashboard) ---------- */
+  function Overview(p) {
+    var qS = useState(''), q = qS[0], setQ = qS[1];
+    var srcS = useState('all'), src = srcS[0], setSrc = srcS[1];
+    var manS = useState(false), man = manS[0], setMan = manS[1];
+    var sortS = useState({ k: 'name', d: 1 }), sort = sortS[0], setSort = sortS[1];
+    var cnt = function (f) { return DATA.skills.filter(f).length; };
+    var nOwn = cnt(function (s) { return s.source === 'own'; }), nPl = cnt(function (s) { return s.source === 'plugin'; }), nBi = cnt(function (s) { return s.source === 'builtin'; });
+    var probSkills = new Set();
+    GROUPS.forEach(function (g) { g.items.forEach(function (it) { probSkills.add(it.node); }); });
+    var row = function (s) {
+      var id = nid(s.name);
+      return { s: s, name: s.name, source: s.source === 'plugin' ? s.package : t(s.source === 'own' ? 'srcGroupOwn' : 'srcGroupBuiltin'), inv: s.invocation,
+        inC: inDeg.get(id) || 0, outC: outDeg.get(id) || 0, scripts: scriptCnt.get(s.name) || 0, issues: (ISSUES_OF.get(id) || []).length };
+    };
+    var rows = DATA.skills.map(row);
+    // sources
+    var groups = new Map();
+    rows.forEach(function (r) {
+      var k = r.source;
+      if (!groups.has(k)) groups.set(k, { k: k, src: r.s.source, n: 0, man: 0 });
+      var g = groups.get(k); g.n++; if (r.inv === 'manual') g.man++;
+    });
+    var gl = Array.from(groups.values()).sort(function (a, b) { return b.n - a.n; });
+    var gmax = Math.max.apply(null, gl.map(function (g) { return g.n; }).concat([1]));
+    // top depended-on
+    var top = Array.from(inDeg.entries()).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10);
+    var tmax = top.length ? top[0][1] : 1;
+    // catalog
+    var qq = q.trim().toLowerCase();
+    var list = rows.filter(function (r) {
+      return (!qq || r.name.indexOf(qq) >= 0 || (r.s.desc || '').toLowerCase().indexOf(qq) >= 0) && (src === 'all' || r.s.source === src) && (!man || r.inv === 'manual');
+    }).sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * sort.d;
+    });
+    var th = function (k, label, num) {
+      var on = sort.k === k;
+      return h('th', { 'aria-sort': on ? (sort.d > 0 ? 'ascending' : 'descending') : 'none', className: num ? 'num' : '' },
+        h('button', { type: 'button', onClick: function () { setSort({ k: k, d: on ? -sort.d : (num ? -1 : 1) }); } }, label, on ? (sort.d > 0 ? ' ↑' : ' ↓') : ''));
+    };
+    var chip = function (val, label) { return h('button', { type: 'button', className: 'fchip', 'aria-pressed': src === val, onClick: function () { setSrc(val); } }, label); };
+    return h('div', { className: 'ov' },
+      h('section', { className: 'kpis' },
+        h('div', { className: 'kpi' }, h('span', { className: 'kl' }, t('kSkills')), h('b', null, DATA.skills.length), h('span', { className: 'ks' }, t('kSkillsSub', { o: nOwn, p: nPl, b: nBi }))),
+        h('button', { type: 'button', className: 'kpi kpi-btn bad', onClick: function () { p.openGroup(GROUPS[0].items[0] || null); } },
+          h('span', { className: 'kl' }, t('kProblems')), h('b', null, ISSUE_TOTAL), h('span', { className: 'ks' }, t('kProblemsSub', { n: probSkills.size }))),
+        h('div', { className: 'kpi' }, h('span', { className: 'kl' }, t('kLinks')), h('b', null, SL.length)),
+        h('div', { className: 'kpi' }, h('span', { className: 'kl' }, t('kScripts')), h('b', null, KIND_COUNT.runs)),
+        h('div', { className: 'kpi' }, h('span', { className: 'kl' }, t('kAgents')), h('b', null, (DATA.agents || []).length))),
+      h('section', { className: 'card' },
+        h('h2', null, t('ovProblems')),
+        ISSUE_TOTAL ? h('div', { className: 'pgrid' }, GROUPS.map(function (g) {
+          return h('div', { key: g.key, className: 'pcard ' + (g.tone || '') },
+            h('div', { className: 'ph' }, h('h3', null, t('g_' + g.key)), h('b', null, g.items.length)),
+            h('p', null, t('g_' + g.key + '_why')),
+            g.items.length ? h('div', { className: 'pacts' },
+              h('button', { type: 'button', className: 'btn small', onClick: function () { p.openGroup(g.items[0]); } }, t('ovOpen')),
+              h(TaskBox, { compact: true, items: g.items, label: t('taskGroup', { n: g.items.length }) })) : null);
+        })) : h('p', { className: 'none' }, t('ovNoProblems'))),
+      h('div', { className: 'two' },
+        h('section', { className: 'card' },
+          h('h2', null, t('ovSources')), h('p', { className: 'sub' }, t('ovSourcesSub')),
+          h('div', { className: 'bars' }, gl.map(function (g) {
+            return h('div', { key: g.k, className: 'bar-row' },
+              h('span', { className: 'bl' }, h('i', { className: 'dot', style: { background: srcColor(g.src) } }), g.k),
+              h('span', { className: 'bt' },
+                h('span', { className: 'bf', style: { width: (g.n / gmax * 100) + '%' } },
+                  g.man ? h('span', { className: 'bm', style: { width: (g.man / g.n * 100) + '%' } }) : null)),
+              h('span', { className: 'bv' }, g.n));
+          }))),
+        h('section', { className: 'card' },
+          h('h2', null, t('ovTop')), h('p', { className: 'sub' }, t('ovTopSub')),
+          h('div', { className: 'bars' }, top.map(function (e) {
+            var n = nodeInfo(e[0]);
+            return h('button', { key: e[0], type: 'button', className: 'bar-row as-btn', onClick: function () { p.openNode(e[0]); } },
+              h('span', { className: 'bl mono' + (n.kind === 'missing' ? ' bad' : '') }, n.name),
+              h('span', { className: 'bt' }, h('span', { className: 'bf ' + (n.kind === 'missing' ? 'bad' : n.kind === 'agent' ? 'agent' : ''), style: { width: (e[1] / tmax * 100) + '%' } })),
+              h('span', { className: 'bv' }, e[1]));
+          })))),
+      h('section', { className: 'card' },
+        h('h2', null, t('ovCatalog')),
+        h('div', { className: 'cat-tools' },
+          h('input', { id: 'sg-cat-search', className: 'filter-in', type: 'search', placeholder: t('catalogSearch'), 'aria-label': t('catalogSearch'), value: q, onChange: function (e) { setQ(e.target.value); } }),
+          h('div', { className: 'fchips', role: 'group', 'aria-label': t('thSource') }, chip('all', t('fAll')), chip('own', t('fOwn')), chip('plugin', t('fPlugin')), chip('builtin', t('fBuiltin'))),
+          h('button', { type: 'button', className: 'fchip', 'aria-pressed': man, onClick: function () { setMan(!man); } }, t('fManual'))),
+        h('div', { className: 'tablewrap' },
+          h('table', { className: 'cat' },
+            h('thead', null, h('tr', null, th('name', t('thName')), th('source', t('thSource')), th('inv', t('thInv')), th('inC', t('thIn'), true), th('outC', t('thOut'), true), th('scripts', t('thScripts'), true), th('issues', t('thIssues'), true))),
+            h('tbody', null, list.map(function (r) {
+              return h('tr', { key: r.name, tabIndex: 0, onClick: function () { p.openNode(nid(r.name)); }, onKeyDown: function (e) { if (e.key === 'Enter') p.openNode(nid(r.name)); } },
+                h('td', { className: 'mono' }, h('i', { className: 'dot', style: { background: srcColor(r.s.source) } }), ' ', r.name),
+                h('td', null, r.source),
+                h('td', null, h('span', { className: 'tag' + (r.inv === 'manual' ? ' warn' : '') }, t(r.inv === 'manual' ? 'invManualS' : 'invAutoS'))),
+                h('td', { className: 'num' }, r.inC), h('td', { className: 'num' }, r.outC), h('td', { className: 'num' }, r.scripts),
+                h('td', { className: 'num' + (r.issues ? ' badn' : '') }, r.issues || ''));
+            })))),
+        h('p', { className: 'sub' }, list.length ? t('shown', { n: list.length, t: rows.length }) : t('catalogNone'))));
+  }
+
+  /* ---------- app ---------- */
+  function useMedia(q) {
+    var s = useState(function () { return window.matchMedia ? matchMedia(q).matches : false; });
+    useEffect(function () {
+      if (!window.matchMedia) return;
+      var m = matchMedia(q), f = function () { s[1](m.matches); };
+      if (m.addEventListener) m.addEventListener('change', f); else m.addListener(f);
+      return function () { if (m.removeEventListener) m.removeEventListener('change', f); else m.removeListener(f); };
+    }, [q]);
+    return s[0];
+  }
+  function readHash() {
+    var x = '';
+    try { x = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { return null; /* malformed %-escape in a hand-edited link */ }
+    if (x && (SKILLS.has(x) || KIND_OF.has(x))) return nid(x);
+    return null;
+  }
+  function writeHash(id) {
+    try {
+      var name = id && id.indexOf('n:') === 0 ? id.slice(2) : '';
+      history.replaceState(null, '', name ? '#' + name : location.pathname + location.search);
+    } catch (e) { /* history can be sandboxed; deep links are optional */ }
+  }
+  function initialState() {
+    var phone = window.matchMedia && matchMedia('(max-width: 759px)').matches;
+    var fromHash = readHash();
+    if (fromHash) return { focus: fromHash, sel: { type: 'node', id: fromHash }, hiEdge: null };
+    if (phone) return { focus: null, sel: null, hiEdge: null };
+    var first = null;
+    GROUPS.some(function (g) { first = g.items[0]; return !!first; });
+    return first ? { focus: first.node, sel: { type: 'issue', key: first.key }, hiEdge: first.edge || null } : { focus: null, sel: null, hiEdge: null };
+  }
+
+  function App() {
+    var isPhone = useMedia('(max-width: 759px)');
+    var isTablet = useMedia('(min-width: 760px) and (max-width: 1099px)');
+    var init = useMemo(initialState, []);
+    var lS = useState(LANG), lang = lS[0], setLang = lS[1];
+    var mS = useState('ego'), mode = mS[0], setMode = mS[1];
+    var kS = useState(function () { return new Set(DEFAULT_KINDS); }), kinds = kS[0], setKinds = kS[1];
+    var dS = useState(1), depth = dS[0], setDepth = dS[1];
+    var fS = useState(init.focus), focus = fS[0], setFocus = fS[1];
+    var sS = useState(init.sel), sel = sS[0], setSel = sS[1];
+    var hS = useState(init.hiEdge), hiEdge = hS[0], setHiEdge = hS[1];
+    var tS = useState([]), trail = tS[0], setTrail = tS[1];
+    var cS = useState(0), centerTick = cS[0], setCenterTick = cS[1];
+    var tabS = useState('issues'), tab = tabS[0], setTab = tabS[1];
+    var lgS = useState(false), legend = lgS[0], setLegend = lgS[1];
+    var drS = useState(true), drawer = drS[0], setDrawer = drS[1];
+    var scrS = useState(init.focus ? 'detail' : 'list'), screen = scrS[0], setScreen = scrS[1];
+    var pgS = useState(readHash() ? 'graph' : 'overview'), page = pgS[0], setPage = pgS[1];
+    var readOff = function (k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } };
+    var qoS = useState(function () { return readOff('sg-q-off'); }), qOff = qoS[0], setQOff = qoS[1];
+    var ioS = useState(function () { return readOff('sg-i-off'); }), iOff = ioS[0], setIOff = ioS[1];
+    var setPanel = function (k, set, v) { set(v); try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) { /* optional */ } };
+    var effMode = isPhone ? 'ego' : mode;
+
+    var switchLang = function (l) {
+      LANG = l; setLang(l);
+      try { localStorage.setItem('sg-lang', l); } catch (e) { /* optional */ }
+      document.documentElement.lang = l;
+    };
+    useEffect(function () { document.documentElement.lang = lang; }, []);
+
+    var view = useMemo(function () {
+      return effMode === 'ego' ? buildEgo(focus, depth, kinds, hiEdge) : buildMap(kinds, focus, hiEdge);
+    }, [effMode, focus, depth, kinds, hiEdge]);
+
+    var navigate = function (id, opts) {
+      opts = opts || {};
+      if (focus && id && id !== focus && !opts.noTrail) setTrail(function (x) { return x.concat(focus).slice(-30); });
+      if (id && id.indexOf('s:') === 0 && !kinds.has('runs')) setKinds(function (k) { var n = new Set(k); n.add('runs'); return n; });
+      setFocus(id);
+      setSel(opts.sel || (id ? { type: 'node', id: id } : null));
+      setHiEdge(opts.edge || null);
+      if (opts.center) setCenterTick(function (x) { return x + 1; });
+      setDrawer(true);
+      if (id) setScreen('detail');
+      writeHash(id);
+    };
+    var go = function (id) { navigate(id, { center: true }); };
+    var openNode = function (id) { setPage('graph'); navigate(id, { center: true }); };
+    var openGroup = function (it) {
+      if (!it) GROUPS.some(function (g) { it = g.items[0]; return !!it; });
+      setPage('graph'); setTab('issues');
+      if (it) navigate(it.node, { sel: { type: 'issue', key: it.key }, edge: it.edge || null, center: true });
+    };
+    var onIssue = function (it) { navigate(it.node, { sel: { type: 'issue', key: it.key }, edge: it.edge || null, center: true }); };
+    var onCanvasNode = function (id) {
+      if (effMode === 'ego' && id === focus) { setSel({ type: 'node', id: id }); setHiEdge(null); setDrawer(true); return; }
+      navigate(id, {});
+    };
+    var onEdge = function (id) { setSel({ type: 'edge', id: id }); setHiEdge(id); setDrawer(true); };
+    var onPane = function () {
+      if (effMode === 'map') { setSel(null); setFocus(null); setHiEdge(null); writeHash(null); return; }
+      if (sel && sel.type === 'edge') { setSel({ type: 'node', id: focus }); setHiEdge(null); }
+    };
+    var back = function () {
+      if (!trail.length) return;
+      var prev = trail[trail.length - 1];
+      setTrail(trail.slice(0, -1));
+      navigate(prev, { noTrail: true });
+    };
+    var toggleKind = function (k) { setKinds(function (prev) { var n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; }); };
+    var allKinds = function () { setKinds(new Set(KINDS)); };
+
+    var selIssue = sel && sel.type === 'issue' ? ISSUE.get(sel.key) : null;
+    var focusName = focus ? nodeInfo(focus).name : '';
+    var ins = sel ? (sel.type === 'issue' && selIssue ? h(IssueCard, { key: sel.key + lang, it: selIssue, go: go, onEdge: onEdge, onIssue: onIssue })
+      : sel.type === 'edge' ? h(EdgeCard, { key: sel.id + lang, id: sel.id, go: go })
+      : h(NodeDetail, { key: sel.id + lang, id: sel.id, go: go, onEdge: onEdge, onIssue: onIssue })) : null;
+
+    var visibleKinds = KINDS.filter(function (k) { return effMode === 'ego' || !EGO_ONLY[k]; });
+    var toolbar = h('div', { className: 'toolbar' },
+      !isPhone ? h('div', { className: 'seg', role: 'group', 'aria-label': t('viewAria') },
+        h('button', { type: 'button', 'aria-pressed': mode === 'ego', onClick: function () { setMode('ego'); } }, t('ego')),
+        h('button', { type: 'button', 'aria-pressed': mode === 'map', onClick: function () { setMode('map'); } }, t('map'))) : null,
+      effMode === 'ego' ? h('button', { type: 'button', className: 'tbtn', disabled: !trail.length, onClick: back, 'aria-label': t('backAria') }, t('back')) : null,
+      effMode === 'ego' ? h('div', { className: 'seg', role: 'group', 'aria-label': t('depthAria') },
+        h('button', { type: 'button', 'aria-pressed': depth === 1, onClick: function () { setDepth(1); } }, t('d1')),
+        h('button', { type: 'button', 'aria-pressed': depth === 2, onClick: function () { setDepth(2); } }, t('d2'))) : null,
+      h('div', { className: 'chipset', role: 'group', 'aria-label': t('kindsAria') }, visibleKinds.map(function (k) {
+        return h('button', { key: k, type: 'button', className: 'chip', 'aria-pressed': kinds.has(k), onClick: function () { toggleKind(k); } },
+          h(EdgeSwatch, { k: k }), t('k_' + k), h('i', null, KIND_COUNT[k]));
+      })));
+
+    var legendEl = h('div', { className: 'legend' },
+      legend ? h('div', { className: 'legend-body', id: 'sg-legend' },
+        h('h3', null, t('lgCards')),
+        h('div', null, h('span', { className: 'sw', style: { background: COL['--hub'] } }), t('lgHub')),
+        h('div', null, h('span', { className: 'sw', style: { border: '1px solid ' + css('--root-line') } }), t('lgRoot')),
+        h('div', null, h('span', { className: 'sw', style: { border: '1px dashed ' + css('--on-canvas-3') } }), t('lgIso')),
+        h('div', null, h('span', { className: 'sw', style: { background: css('--agent-bg'), border: '1px solid ' + COL['--c-agent'] } }), t('lgAgent')),
+        h('div', null, h('span', { className: 'sw', style: { border: '1.5px dashed ' + COL['--c-bad'] } }), t('lgMissing')),
+        h('div', null, h('span', { className: 'sw', style: { border: '1px dashed ' + COL['--c-in'] } }), t('lgOutside')),
+        h('h3', null, t('lgLinks')),
+        ['call', 'recommend', 'mention', 'runs'].map(function (k) { return h('div', { key: k }, h(EdgeSwatch, { k: k }), t('k_' + k)); }),
+        h('div', null, h(EdgeSwatch, { k: 'call', color: COL['--c-bad'] }), t('lgBroken')),
+        h('div', null, h(EdgeSwatch, { k: 'call', color: COL['--c-focus'] }), t('lgHi')),
+        effMode === 'map' ? h('div', null, h(EdgeSwatch, { k: 'call', color: COL['--c-out'] }), t('lgOut')) : null,
+        effMode === 'map' ? h('div', null, h(EdgeSwatch, { k: 'call', color: COL['--c-in'] }), t('lgIn')) : null) : null,
+      h('button', { type: 'button', className: 'tbtn', 'aria-expanded': legend, 'aria-controls': 'sg-legend', onClick: function () { setLegend(!legend); } }, legend ? t('legendHide') : t('legend')));
+
+    var empty = null;
+    if (!focus && effMode === 'ego') {
+      empty = h('div', { className: 'canvas-empty' }, h('div', null, t('emptyPick')));
+    } else if (focus && effMode === 'ego' && view.E.length === 0) {
+      empty = h('div', { className: 'canvas-empty' }, h('div', null,
+        t('emptyKinds', { n: focusName }),
+        kinds.size < KINDS.length ? h('div', null, h('button', { type: 'button', className: 'tbtn', onClick: allKinds }, t('allKinds'))) : null));
+    }
+
+    var canvas = h('section', { className: 'canvas', 'aria-label': effMode === 'ego' ? t('canvasEgo', { n: focusName }) : t('canvasMap') },
+      toolbar,
+      h(RF.ReactFlowProvider, null, h(Graph, { view: view, mode: effMode, focus: focus, hiEdge: hiEdge, centerTick: centerTick, compact: isTablet, portrait: isPhone, lang: lang, onNode: onCanvasNode, onEdge: onEdge, onPane: onPane })),
+      empty, legendEl);
+
+    var desk = !isPhone && !isTablet;
+    var inspector = desk && iOff
+      ? h(Rail, { side: 'right', label: t('expandI'), text: t('railI'), onOpen: function () { setPanel('sg-i-off', setIOff, false); } })
+      : h('aside', { className: 'inspector', 'aria-label': t('evidence'), hidden: isTablet && (!drawer || !sel) },
+        desk ? h('button', { type: 'button', className: 'collapse-btn ins-collapse', onClick: function () { setPanel('sg-i-off', setIOff, true); }, 'aria-label': t('collapseI'), title: t('collapseI') }, h(Chevron, { dir: 'right' })) : null,
+        h('div', { className: 'ins' },
+          isTablet ? h('button', { type: 'button', className: 'btn drawer-close', onClick: function () { setDrawer(false); } }, t('close')) : null,
+          ins || h('p', { className: 'lede' }, t('insEmpty'))));
+
+    var queue = !isPhone && qOff
+      ? h(Rail, { side: 'left', label: t('expandQ'), text: t('railQ'), onOpen: function () { setPanel('sg-q-off', setQOff, false); } })
+      : h(Queue, { key: 'q' + lang, tab: tab, setTab: setTab, selKey: sel && sel.type === 'issue' ? sel.key : null, focus: focus, onIssue: onIssue, onNode: go,
+        onCollapse: isPhone ? null : function () { setPanel('sg-q-off', setQOff, true); } });
+    var mainCls = 'main' + (!isPhone && qOff ? ' q-off' : '') + (desk && iOff ? ' i-off' : '');
+
+    var header = h('header', { className: 'top' },
+      h('div', { className: 'brand' }, h('h1', null, CFG.title || 'skillgraph'),
+        h('p', null, DATA.skills.length + ' ' + t('skills') + ' · ' + ISSUE_TOTAL + ' ' + t('problems') + (SNAP ? ' · ' + t('snapshot') + ' ' + SNAP : '') + (DATA.profile ? ' · ' + DATA.profile + (DATA.env ? '/' + DATA.env : '') : ''))),
+      h('div', { className: 'views', role: 'group', 'aria-label': t('viewsAria') },
+        h('button', { type: 'button', 'aria-pressed': page === 'overview', onClick: function () { setPage('overview'); } }, t('viewOverview')),
+        h('button', { type: 'button', 'aria-pressed': page === 'graph', onClick: function () { setPage('graph'); } }, t('viewGraph'))),
+      h(Search, { onPick: openNode, lang: lang }),
+      h('div', { className: 'lang', role: 'group', 'aria-label': 'Language' },
+        ['uk', 'en'].map(function (l) { return h('button', { key: l, type: 'button', 'aria-pressed': lang === l, onClick: function () { switchLang(l); } }, l.toUpperCase()); })),
+      CFG.dashboardUrl ? h('a', { className: 'toplink', href: CFG.dashboardUrl, target: '_blank', rel: 'noopener' }, t('dash')) : null);
+
+    if (page === 'overview') {
+      return h('div', { className: 'app' }, header, h('main', { className: 'main ov-main' }, h(Overview, { key: 'ov' + lang, openNode: openNode, openGroup: openGroup })));
+    }
+    if (isPhone) {
+      return h('div', { className: 'app' }, header,
+        screen === 'list' || !focus
+          ? h('main', { className: 'main' }, queue)
+          : h('main', { className: 'main' },
+            h('div', { className: 'phone-bar' },
+              h('button', { type: 'button', className: 'btn', onClick: function () { setScreen('list'); } }, t('toList')),
+              h('span', { className: 'crumb mono' }, focusName)),
+            canvas, inspector));
+    }
+    return h('div', { className: 'app' }, header, h('main', { className: mainCls }, queue, canvas, inspector));
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+})();
+</script>
+</body>
+</html>

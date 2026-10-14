@@ -1,0 +1,13 @@
+{
+  "name": "skill-graph",
+  "description": "Дашборд і граф залежностей встановлених skills, команд і агентів Claude з чергою проблем і готовим завданням для агента на виправлення. Claude Code (WSL, Windows, macOS, Linux), Claude Desktop, claude.ai.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Oleksii Turovskyi",
+    "url": "https://github.com/turovskiy"
+  },
+  "homepage": "https://github.com/turovskiy/graph-skills",
+  "repository": "https://github.com/turovskiy/graph-skills",
+  "license": "MIT",
+  "keywords": ["skills", "graph", "dependencies", "audit", "dashboard"]
+}

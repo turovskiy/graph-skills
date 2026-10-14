@@ -1,0 +1,16 @@
+{
+  "name": "graph-skills",
+  "owner": {
+    "name": "Oleksii Turovskyi"
+  },
+  "metadata": {
+    "description": "Граф залежностей і аудит встановлених skills Claude"
+  },
+  "plugins": [
+    {
+      "name": "skill-graph",
+      "description": "Дашборд і граф залежностей skills, команд і агентів з чергою проблем і завданням для агента на виправлення",
+      "source": "./"
+    }
+  ]
+}

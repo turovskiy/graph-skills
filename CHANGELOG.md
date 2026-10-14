@@ -1,0 +1,34 @@
+# Changelog
+
+Формат: [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/), версії за [SemVer](https://semver.org/lang/uk/).
+
+## [1.0.0] - 2026-10-14
+
+Перша версія плагіна. За основу взято skill `skill-graph` (архів `.skill`), його код перевірено і переписано там, де він давав неправильний результат.
+
+### Added
+
+- Плагін Claude Code: `.claude-plugin/plugin.json` і маркетплейс `graph-skills` у корені репозиторію.
+- Профілі скану `--profile auto|code|windows|desktop|sandbox|none`: Claude Code у WSL, Linux, macOS і Windows, Claude Code Windows-користувача з WSL, skills акаунта Claude з Claude Desktop, пісочниця claude.ai.
+- Переклад шляхів між WSL і Windows (`C:\...` і `\\wsl.localhost\...` з `installed_plugins.json`).
+- Постійна робоча тека (`~/.cache/skill-graph`, `%LOCALAPPDATA%\skill-graph`, `SKILL_GRAPH_WORK`), `overrides.json` з неї підхоплюється сам.
+- Ключ `keep` в `overrides.json`; `review.md` показує тільки рядки без вердикту, підсумок друкує `needs_verdict`.
+- Неактивні цілі (вимкнений плагін, плагін іншого проєкту, skill вимкнено в акаунті) позначаються приміткою замість здогадки.
+- `open_page.py`: відкриває сторінку в браузері Windows з WSL, на Windows, macOS і Linux.
+- Бібліотеки сторінки вбудовуються у файл; `--cdn` підключає їх з CDN із SRI-хешами.
+- Команди `~/.claude/commands`, агенти `~/.claude/agents` і `.claude/` проєкту, вбудовані агенти та skills Claude Code.
+- Тести на фікстурах і `tools/package.py` для архівів `.skill` і zip плагіна.
+
+### Fixed
+
+- Власні skills з `~/.claude/skills` позначались як плагін `.claude`, коли поруч є `~/.claude/commands` чи `agents`.
+- Назвою плагіна ставала тека версії (`0.2.0`, `8bd00f08f0b0`) замість імені з `plugin.json`.
+- Скан обходив увесь `~/.claude/plugins`: каталоги маркетплейсів і всі закешовані версії потрапляли в граф як встановлені.
+- Регулярні вирази з `/` не працювали з Windows-шляхами; файли читались у кодуванні системи, а вивід падав у консолі cp1252.
+- Скан тривав понад 2 хвилини; тепер 5 секунд локально і близько 20 секунд через `/mnt/c`.
+- Імʼя в кінці речення (`see forge-run.`) не знаходилось; "call the X skill" вважалось згадкою; слово всередині самого токена (`ready-for-agent`) рахувалось підказкою.
+- CSS-властивості (`margin-inline-start`, `grid-template-areas`) масово потрапляли в биті посилання.
+- Модуль, який імпортує інший скрипт skill (`from helper import`, `python -m scripts.x`), і `__init__.py` позначались як скрипти без згадки.
+- Однакові імена skills тихо перезаписували одне одного; тепер другий отримує `плагін:імʼя`.
+- Сторінка не мала `<!doctype html>` і відкривалась у quirks mode; дані з `<!--` могли зламати розбір; битий `%` у посиланні `#...` валив сторінку; фільтр skills ігнорував регістр; копіювання завдання не працювало в пісочниці iframe.
+- `--dashboard-url` приймав `javascript:` посилання; валідація не перевіряла, що ціль звʼязку існує.
