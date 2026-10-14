@@ -2,6 +2,13 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/), версії за [SemVer](https://semver.org/lang/uk/).
 
+## [1.3.1] - 2026-10-14
+
+### Fixed
+
+- Чат Claude Desktop: кожен skill акаунта показувався тричі-чотири рази (`teach`, `teach@sandbox`, `teach@sandbox#2`). Desktop кладе його в `~/.claude/skills/synced/<bucket>/` і ще дзеркалить у `/mnt/skills/{user,private,organization}`. Профіль `sandbox` тепер читає skills акаунта з `~/.claude`, дзеркала - лише коли `~/.claude/skills/synced` немає, а однакові копії рахує один раз.
+- Чат Claude Desktop: плагіни з `~/.claude/plugins/synced/` не сканувались зовсім. Профіль `sandbox` читає `~/.claude` тим самим кодом, що й `code`.
+
 ## [1.3.0] - 2026-10-14
 
 ### Changed

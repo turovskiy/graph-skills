@@ -34,9 +34,12 @@ def is_wsl():
         return False
 
 
+SANDBOX = os.environ.get('SKILL_GRAPH_SANDBOX') or '/mnt/skills'  # override for tests
+
+
 def is_sandbox():
     """claude.ai / Claude Desktop chat sandbox: installed skills are mounted under /mnt/skills."""
-    return not IS_WINDOWS and os.path.isdir('/mnt/skills')
+    return not IS_WINDOWS and os.path.isdir(SANDBOX)
 
 
 def environment():

@@ -303,6 +303,80 @@ class BuildTest(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
 
 
+def sandbox_scan(with_claude_home):
+    """Claude Desktop chat as seen on 2026-10-14: builtins in /mnt/skills/public, account skills synced into
+    ~/.claude/skills/synced/<bucket> and mirrored three times in /mnt/skills/{user,private,organization},
+    plugins in ~/.claude/plugins/synced/<bucket>/<plugin>. claude.ai in a browser has only /mnt/skills."""
+    tmp = tempfile.TemporaryDirectory()
+    t = tmp.name
+    mnt, home = os.path.join(t, 'mnt'), os.path.join(t, 'home')
+    skill(os.path.join(mnt, 'public'), 'docx', 'Documents.')
+    for mount in ('user', 'private', 'organization'):
+        skill(os.path.join(mnt, mount), 'teach', 'Explains things.')
+        skill(os.path.join(mnt, mount), 'docx', 'Documents.')
+    skill(os.path.join(mnt, 'user'), 'clash', 'One text.')
+    skill(os.path.join(mnt, 'private'), 'clash', 'Another text.')
+    if with_claude_home:
+        acc = os.path.join(home, '.claude', 'skills', 'synced', 'org_user')
+        skill(acc, 'teach', 'Explains things.')
+        skill(acc, 'docx', 'Documents.')
+        skill(acc, 'forge-content', 'Writes content.')
+        bucket = os.path.join(home, '.claude', 'plugins', 'synced', 'org_user')
+        write(os.path.join(bucket, 'forge', '.claude-plugin', 'plugin.json'), '{"name": "forge"}')
+        write(os.path.join(bucket, 'forge.meta.json'), '{}')
+        skill(os.path.join(bucket, 'forge', 'skills'), 'forge-content', 'Writes content.')
+    os.makedirs(home, exist_ok=True)
+    env = dict(os.environ, HOME=home, USERPROFILE=home, SKILL_GRAPH_SANDBOX=mnt)
+    for k in ('XDG_CACHE_HOME', 'SKILL_GRAPH_WORK', 'SKILL_GRAPH_WIN_HOME'):
+        env.pop(k, None)
+    work = os.path.join(t, 'work')
+    r = subprocess.run([sys.executable, '-I', os.path.join(SCRIPTS, 'scan_skills.py'), '--work', work],
+                       cwd=t, env=env, capture_output=True, text=True, encoding='utf-8')
+    try:
+        if r.returncode:
+            raise AssertionError(r.stdout + r.stderr)
+        with open(os.path.join(work, 'data.json'), encoding='utf-8') as f:
+            return json.loads(r.stdout), {s['name']: s for s in json.load(f)['skills']}
+    finally:
+        tmp.cleanup()
+
+
+class SandboxDesktopTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.summary, cls.skills = sandbox_scan(True)
+
+    def test_auto_picks_sandbox(self):
+        self.assertEqual(self.summary['profile'], 'sandbox')
+
+    def test_mirrors_are_not_scanned_when_account_skills_are_synced(self):
+        self.assertEqual(sorted(k for k in self.skills if k.startswith('teach')), ['teach'])
+        self.assertNotIn('clash', self.skills)
+
+    def test_builtin_synced_into_account_counts_once_as_builtin(self):
+        self.assertEqual(sorted(k for k in self.skills if k.startswith('docx')), ['docx'])
+        self.assertEqual(self.skills['docx']['source'], 'builtin')
+        self.assertTrue(any('identical' in n for n in self.summary['notes']))
+
+    def test_synced_plugins_are_scanned_and_real_duplicates_stay(self):
+        self.assertIn('forge:forge-content', self.skills)
+        self.assertEqual(len(self.summary['duplicates']['forge-content']), 2)
+
+
+class SandboxBrowserTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.summary, cls.skills = sandbox_scan(False)
+
+    def test_identical_mirrors_count_once(self):
+        self.assertEqual(sorted(k for k in self.skills if k.startswith('teach')), ['teach'])
+        self.assertEqual(sorted(k for k in self.skills if k.startswith('docx')), ['docx'])
+        self.assertNotIn('teach', self.summary['duplicates'])
+
+    def test_different_copies_stay_a_clash(self):
+        self.assertEqual(len(self.summary['duplicates']['clash']), 2)
+
+
 class EnvTest(unittest.TestCase):
     def test_path_translation_from_windows_into_wsl(self):
         orig = sgenv.is_wsl

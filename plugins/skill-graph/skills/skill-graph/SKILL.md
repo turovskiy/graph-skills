@@ -26,9 +26,9 @@ Python 3.8+, лише стандартна бібліотека. Запуск: `
 python3 "$SG/scan_skills.py" --plugin-root '${CLAUDE_PLUGIN_ROOT}' [--profile auto|code|windows|desktop|sandbox] [--root <тека>]
 ```
 
-`--plugin-root` повідомляє сканеру, де встановлено плагін; у підсумку це поле `install` (тека плагіна і що лежить на два рівні вище). Поле `duplicates` - кожне імʼя, знайдене кілька разів, з шляхами всіх копій. У профілі `sandbox` покажи користувачеві `install` і `duplicates` дослівно: розкладка `/mnt/skills` у пісочниці ще не перевірена.
+`--plugin-root` повідомляє сканеру, де встановлено плагін; у підсумку це поле `install` (тека плагіна і що лежить на два рівні вище). Поле `duplicates` - кожне імʼя, знайдене кілька разів, з шляхами всіх копій. Якщо `duplicates` непорожній, назви користувачеві ці імена: це справжні дублікати (різний вміст або skill плагіна з тим самим імʼям), дзеркальні копії платформи туди не потрапляють.
 
-`auto` вибирає середовище сам: пісочниця claude.ai чи чату Claude Desktop (`/mnt/skills`) - `sandbox`, інакше `code` (Claude Code цієї ОС: `~/.claude`, встановлені плагіни, `.claude/` поточного проєкту). Інші профілі - коли користувач питає про інше середовище: `windows` - Claude Code Windows-користувача, прочитаний з WSL; `desktop` - skills акаунта Claude, як їх синхронізує Claude Desktop. Таблиця шляхів і що робити, коли щось не знайдено, - у [references/environments.md](references/environments.md).
+`auto` вибирає середовище сам: пісочниця claude.ai чи чату Claude Desktop (`/mnt/skills`) - `sandbox` (вбудовані з `/mnt/skills/public` плюс `~/.claude`, як у `code`), інакше `code` (Claude Code цієї ОС: `~/.claude`, встановлені плагіни, `.claude/` поточного проєкту). Інші профілі - коли користувач питає про інше середовище: `windows` - Claude Code Windows-користувача, прочитаний з WSL; `desktop` - skills акаунта Claude, як їх синхронізує Claude Desktop. Таблиця шляхів і що робити, коли щось не знайдено, - у [references/environments.md](references/environments.md).
 
 Скрипт пише `data.json` і `review.md` у робочу теку (`work`, переживає перезапуски, бо там же живуть вердикти) і друкує підсумок з їхніми шляхами.
 

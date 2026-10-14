@@ -11,7 +11,8 @@ Profiles (where the inventory comes from, see references/environments.md):
   code     Claude Code on this OS: ~/.claude/{skills,commands,agents}, installed plugins, the project's .claude/
   windows  Claude Code of the Windows user, read from WSL (or the same as code on Windows itself)
   desktop  skills of the Claude account as Claude Desktop syncs them (%APPDATA%/Claude/.../skills-plugin)
-  sandbox  /mnt/skills/* in the claude.ai / Claude Desktop chat sandbox
+  sandbox  claude.ai / Claude Desktop chat: /mnt/skills/public + ~/.claude like code; /mnt/skills/{user,private,
+           organization} only without ~/.claude/skills/synced; identical copies count once
   none     only the --root folders
 --root adds folders on top of the profile.
 
@@ -22,6 +23,7 @@ overrides.json from the work folder is applied automatically when it exists.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -37,7 +39,6 @@ SCRIPT_RX = re.compile(r'\.(' + SCRIPT_EXT + r')$')
 SKIP_DIR_NAMES = {'node_modules', '.git', '.trash', '__pycache__', '.venv', 'venv'}
 BUNDLE_SKIP = re.compile(r'(^|/)(node_modules|examples?|kit|assets|eval-viewer|tests?|__pycache__|fixtures)/')
 BUILTIN_ROOT_NAMES = {'public', 'examples'}
-SANDBOX_ROOTS = ('public', 'examples', 'user', 'organization', 'private', 'plugins', 'plugin-files')
 MAX_DEPTH = 8
 MAX_TEXT = 2 * 1024 * 1024
 
@@ -192,6 +193,8 @@ class Inventory:
         self.plugins_seen = set()
         self.dirs_seen = set()
         self.include_examples = include_examples
+        self.mirrors = None      # sandbox only: (name, SKILL.md hash) -> first copy; later identical copies are skipped
+        self.mirror_skips = 0
 
     # -- items
     def add_item(self, name, kind, d, main, source, origin, package='', plugin_dir='', fm=None):
@@ -230,6 +233,12 @@ class Inventory:
                     src = 'builtin'
                 if entry.get('enabled') is False:
                     ok, why = False, 'disabled in Claude account settings'
+            if ok and self.mirrors is not None and not package:
+                key = (name, digest(main))
+                if key in self.mirrors:
+                    self.mirror_skips += 1
+                    continue
+                self.mirrors[key] = main
             if ok:
                 self.add_item(name, 'skill', dp, main, src, origin, package, plugin_dir, fm)
                 n += 1
@@ -487,11 +496,36 @@ def profile_desktop(inv, appdata):
     inv.skill_tree(os.path.join(d, 'skills'), 'own', 'account', manifest=manifest_map(d))
 
 
-def profile_sandbox(inv):
-    for n in SANDBOX_ROOTS:
-        p = '/mnt/skills/' + n
+def digest(path):
+    try:
+        with open(path, 'rb') as f:
+            return hashlib.sha1(f.read()).hexdigest()
+    except OSError:
+        return path
+
+
+def profile_sandbox(inv, home, project):
+    """Claude Desktop chat: builtins in /mnt/skills/public, account skills synced into ~/.claude/skills/synced and
+    mirrored into /mnt/skills/{user,private,organization}, plugins in ~/.claude/plugins/synced. claude.ai in a browser
+    has only /mnt/skills. Identical copies of one skill are platform mirrors and count once; plugin skills never do."""
+    inv.mirrors = {}
+
+    def mount(n):
+        p = os.path.join(sgenv.SANDBOX, n)
         if os.path.isdir(p):
             inv.generic(p, 'sandbox')
+
+    mount('public')
+    mount('examples')
+    synced = os.path.isdir(os.path.join(home, '.claude', 'skills', 'synced'))
+    if os.path.isdir(os.path.join(home, '.claude')):
+        profile_code(inv, home, project, 'sandbox')
+    if synced:
+        inv.notes.append('account skills read from ~/.claude/skills/synced; their mirrors in %s/{user,private,organization} are skipped' % sgenv.SANDBOX)
+    for n in (('plugins', 'plugin-files') if synced else ('user', 'organization', 'private', 'plugins', 'plugin-files')):
+        mount(n)
+    if inv.mirror_skips:
+        inv.notes.append('%d identical copies of skills counted once (platform mirrors)' % inv.mirror_skips)
 
 
 def self_siblings(inv):
@@ -556,7 +590,7 @@ def discover(args):
         wh = sgenv.windows_home() if (sgenv.IS_WINDOWS or sgenv.is_wsl()) else home
         profile_desktop(inv, sgenv.windows_appdata(wh))
     elif profile == 'sandbox':
-        profile_sandbox(inv)
+        profile_sandbox(inv, home, project)
     for r in args.root or []:
         inv.generic(os.path.abspath(os.path.expanduser(sgenv.to_local_path(r))), 'custom')
     if profile in ('sandbox', 'code') and not args.root:
