@@ -1,0 +1,145 @@
+/* theme.css - Stuff Design поверх шаблону skill-graph. Джерело токенів: https://claude.ai/artifact/BqrVtJG4zS2Kvbch1v7t2F */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono&family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap");
+
+:root:root:root {
+  color-scheme: dark;
+  /* Stuff Design */
+  --primary: #fcfdff; --primary-on: #000; --surface-light: #f1f7fe;
+  --sd-canvas: #000; --surface-card: #0a0a0c; --surface-elevated: #101012; --surface-deep: #06060a;
+  --hairline: rgba(255,255,255,.06); --hairline-strong: rgba(255,255,255,.14);
+  --ink: #fcfdff; --body: rgba(252,253,255,.86); --charcoal: rgba(252,253,255,.7); --mute: #a1a4a5; --ash: #888e90; --stone: #464a4d;
+  --accent-orange: #ff801f; --accent-yellow: #ffc53d; --accent-blue: #3b9eff; --accent-green: #11ff99; --accent-red: #ff2047;
+  --glow-blue: rgba(0,117,255,.34);
+  --font-display: "Instrument Serif", "Tiempos Headline", Georgia, serif;
+  --font-marketing: Geist, "Inter Tight", Inter, sans-serif;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  /* змінні шаблону */
+  --bg: #000; --panel: #000; --panel-2: var(--surface-card);
+  --fg: var(--ink); --muted: var(--mute); --faint: var(--ash); --line: var(--hairline-strong);
+  --accent: var(--accent-blue); --accent-soft: var(--surface-elevated);
+  --bad: #ff5470; --bad-soft: var(--surface-elevated); --warn: var(--accent-yellow); --warn-soft: var(--surface-card);
+  --chip: var(--surface-elevated); --quote: var(--surface-deep);
+  --font-ui: Inter, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --canvas: #000; --canvas-2: #06060a; --on-canvas: #fcfdff; --on-canvas-2: #a1a4a5; --on-canvas-3: #888e90; --on-canvas-4: #242426;
+  --node: #0a0a0c; --node-line: #2b2b2e; --hub: #101012; --root-line: #6b6e70;
+  --agent-bg: #0a0a0c; --missing-bg: #0a0a0c;
+  --c-agent: #11ff99; --c-bad: #ff5470; --c-focus: #ffc53d; --c-out: #3b9eff; --c-in: #ff801f;
+  --e-call: #fcfdff; --e-rec: #3b9eff; --e-mention: #888e90; --e-script: #5c6062; --e-idle: #5c6062;
+  --mm-bg: #06060a; --mm-node: #888e90; --mm-script: #464a4d;
+  --src-own: #11ff99; --src-plugin: #ffc53d; --src-builtin: #888e90;
+  --r: 8px;
+}
+:root body { margin: 0; background: #000; color: var(--body); -webkit-font-smoothing: antialiased; }
+:root .mono, :root code { font-variant-ligatures: none; }
+:root :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* шапка */
+:root .top { min-height: 64px; box-sizing: border-box; padding: 12px 24px; border-bottom-color: var(--hairline); }
+:root .brand h1 { font-family: var(--font-display); font-size: 26px; font-weight: 400; line-height: 1; letter-spacing: -.3px; color: var(--ink); }
+:root .search input, :root .filter-in { background: var(--surface-card); color: var(--ink); }
+:root .search input:focus, :root .filter-in:focus { outline: none; border-color: var(--ink); }
+:root .results { background: var(--surface-elevated); border-radius: 12px; box-shadow: none; }
+:root .results button[aria-selected="true"], :root .results button:hover { background: rgba(255,255,255,.08); }
+
+/* перемикачі: активний стан - elevation, біла заливка лишається одній кнопці */
+:root .views button, :root .lang button { background: #000; color: var(--mute); }
+:root .views button { font-family: var(--font-marketing); letter-spacing: .35px; }
+:root .views button[aria-pressed="true"], :root .lang button[aria-pressed="true"] { background: #1d1d20; color: var(--ink); }
+:root .seg, :root .chipset, :root .tbtn, :root .legend-body { background: var(--surface-card); border-color: var(--hairline-strong); }
+:root .seg button[aria-pressed="true"], :root .chip[aria-pressed="true"] { background: #1d1d20; }
+:root .fchip { border-radius: 9999px; background: #000; }
+:root .fchip[aria-pressed="true"] { background: #1d1d20; border-color: var(--ink); color: var(--ink); }
+
+/* кнопки */
+:root .btn, :root .toplink, :root .collapse-btn, :root .rail-btn, :root .issue-btn { background: var(--surface-elevated); border-color: var(--hairline-strong); border-radius: 8px; color: var(--ink); }
+:root .btn { font-weight: 500; }
+:root .btn:hover, :root .collapse-btn:hover, :root .rail-btn:hover, :root .issue-btn:hover, :root .kpi-btn:hover { border-color: var(--ash); color: var(--ink); filter: none; }
+:root .btn.primary { background: #000; border-color: var(--ink); color: var(--ink); }
+:root .sgr button { min-height: 36px; border: 0; background: var(--primary); color: var(--primary-on); font: 500 14px/20px var(--font-ui); padding: 8px 16px; }
+:root .sgr button:disabled { background: var(--surface-elevated); color: var(--mute); opacity: 1; }
+:root .sgr button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:root :is(.btn, .fchip, .tbtn, .sgr button) { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+:root :is(.btn, .fchip, .tbtn, .sgr button):not(:disabled):active { transform: scale(.97); }
+
+/* огляд */
+:root .main.ov-main { background: radial-gradient(ellipse 50% 600px at 50% 0, var(--glow-blue), rgba(0,0,0,0) 72%) no-repeat #000; }
+:root .ov { max-width: 1200px; padding: 48px 32px 96px; gap: 16px; }
+:root .ov::before { content: "Skill graph" / ""; display: block; margin: 0 0 32px; font-family: var(--font-display); font-size: clamp(44px, 7vw, 96px); font-weight: 400; line-height: 1; letter-spacing: -.01em; color: var(--primary); }
+:root .kpi, :root .card { background: var(--surface-card); border-radius: 12px; }
+:root .kpi { padding: 16px 20px; }
+:root .kpi b, :root .pcard .ph b { font-family: var(--font-marketing); font-weight: 400; color: var(--ink); }
+:root .kpi b { font-size: 40px; line-height: 1.2; letter-spacing: -.05em; }
+:root .kpi.bad b, :root .pcard.bad .ph b { color: var(--bad); }
+:root .pcard.warn .ph b { color: var(--warn); }
+:root .kpi .kl, :root .kpi .ks { font-size: 13px; }
+:root .card { padding: 32px; }
+:root .card h2 { font-size: 20px; font-weight: 500; line-height: 1.3; letter-spacing: -.3px; color: var(--ink); margin-bottom: 16px; }
+:root .pcard { background: var(--surface-elevated); border-top: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+:root :is(.pcard h3, .task h3, .sec h3, .group summary h2, .fix h3) { font-weight: 500; }
+:root .pcard p { color: var(--charcoal); font-size: 13px; }
+:root .bar-row .bt { background: rgba(255,255,255,.06); height: 8px; border-radius: 9999px; }
+:root .bar-row .bf { background: var(--charcoal); border-radius: 9999px; }
+:root .bar-row .bf.agent { background: var(--ash); }
+:root .bar-row .bf.bad { background: var(--bad); }
+:root .bar-row .bm { background: var(--stone); opacity: 1; }
+:root .bar-row.as-btn:hover, :root table.cat tbody tr:is(:hover, :focus) { background: rgba(255,255,255,.05); }
+:root .tablewrap { border-radius: 12px; }
+:root table.cat td { border-bottom-color: var(--hairline); }
+:root table.cat td.badn { font-weight: 500; }
+
+/* черга й інспектор */
+:root .queue, :root .rail { background: #000; }
+:root :is(.queue, .inspector, .rail) { border-color: var(--hairline); }
+:root .group { border-bottom-color: var(--hairline); }
+:root :is(.qitem, .skrow):hover { background: rgba(255,255,255,.05); }
+:root :is(.qitem, .skrow)[aria-current="true"] { background: var(--surface-elevated); box-shadow: inset 2px 0 0 var(--ink); }
+:root .ins { padding-bottom: 96px; }
+:root .ins h2 { font-weight: 500; letter-spacing: -.3px; color: var(--ink); }
+:root .tag { border-radius: 9999px; padding: 4px 10px; color: var(--body); border: 1px solid var(--hairline); }
+:root .tag.bad { color: var(--bad); } :root .tag.warn { color: var(--warn); } :root .tag.acc { color: var(--accent-blue); }
+:root .quote { border: 1px solid var(--hairline-strong); border-radius: 12px; padding: 16px; font-family: var(--font-mono); color: var(--body); }
+:root .fix, :root .task:not(.compact) { background: var(--surface-card); border: 1px solid var(--hairline-strong); border-radius: 12px; padding: 20px; }
+
+/* граф: ролі розрізняє рамка, не заливка */
+:root .node { border-radius: 8px; }
+:root .node[data-role="hub"] { background: var(--hub); border-color: var(--ink); }
+:root .node[data-role="hub"] .node__meta { color: var(--mute); }
+:root .node[data-state="focus"] { box-shadow: 0 0 0 2px var(--ink); }
+:root .ctip { background: var(--surface-elevated); border-color: var(--hairline-strong); box-shadow: none; }
+:root .react-flow__controls-button { background: var(--surface-card); border-color: var(--hairline-strong); color: var(--ink); fill: var(--ink); }
+:root .react-flow__controls-button:hover { background: var(--surface-elevated); }
+
+/* плашка авторства */
+.sd-madewith { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--hairline-strong); border-radius: 9999px; background: var(--surface-elevated); color: var(--charcoal); font: 400 12px/18px var(--font-marketing); letter-spacing: .35px; text-decoration: none; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+.sd-madewith:hover { border-color: var(--ink); color: var(--ink); }
+.sd-madewith svg { width: 12px; height: 12px; flex: none; fill: var(--accent-red); }
+.sd-madewith b { font-weight: 500; color: var(--ink); }
+
+@media (max-width: 1099px) { :root .inspector { box-shadow: none; border-left-color: var(--hairline-strong); } }
+@media (max-width: 759px) {
+  :root .top { padding: 12px 16px; }
+  :root .brand { flex-wrap: wrap; }
+  :root .brand p { white-space: normal; }
+  :root .ov { padding: 32px 16px 96px; grid-template-columns: minmax(0, 1fr); }
+  :root .ov > * { min-width: 0; }
+  :root .card { padding: 20px; }
+  :root .main { padding-bottom: 72px; }
+  :root .sgr button { min-height: 44px; }
+  .sd-madewith { right: 12px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { :root :is(.btn, .fchip, .tbtn, .sgr button):active { transform: none !important; } }
+@media print { .sd-madewith { display: none; } }
+
+/* правки після перевірки */
+:root .app { grid-template-columns: minmax(0, 1fr); }
+:root .canvas, :root .canvas .react-flow { background: #000; --xy-background-color: #000; }
+:root .pcard:is(.bad, .warn) { border-top-color: var(--line); }
+@media (min-width: 1100px) {
+  :root .top { flex-wrap: nowrap; }
+  :root .brand { flex: 1 1 0; overflow: hidden; }
+  :root .brand h1 { flex: none; padding-block: 4px; }
+  :root .search { width: 220px; flex: none; }
+  :root .sgr { flex-wrap: nowrap; white-space: nowrap; flex: none; }
+  :root .main:not(.ov-main) .inspector { margin-bottom: 64px; }
+}

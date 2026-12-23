@@ -4,6 +4,8 @@
 Usage:
   python3 build_graph.py [--work DIR] [--data data.json] [--out skill-graph.html]
                          [--lang uk|en] [--title NAME] [--dashboard-url URL] [--cdn]
+  python3 build_graph.py --data-only OUT.json   cleaned data for a copy of the public artifact
+  python3 build_graph.py --public-dir DIR       the public template itself, with the sample data
 
 By default React 18.3.1, @xyflow/react 12.10.0 and dagre 0.8.5 are inlined from assets/vendor, so the page
 opens offline, from \\\\wsl.localhost, inside Claude Desktop and as an artifact. --cdn loads them from
@@ -11,9 +13,11 @@ cdnjs / jsDelivr with pinned versions and SRI hashes instead (smaller file, need
 Prints a short summary and fails loudly when the data does not match references/data-schema.md.
 """
 import argparse
+import datetime
 import json
 import os
 import re
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -93,6 +97,38 @@ def validate(d):
     return errs
 
 
+UUID = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+CLEAN = [
+    (re.compile(UUID + '_' + UUID + r'[/\\]?'), ''),                       # account folder of synced skills
+    (re.compile(UUID), lambda m: m.group(0)[:8]),
+    (re.compile(r'\\\\wsl(?:\.localhost|\$)\\[^\\\s]+\\home\\[^\\\s"\'`]+', re.I), '~'),
+    (re.compile(r'(?:/mnt/[a-z]|\b[A-Za-z]:)[/\\]+Users[/\\]+[^/\\\s"\'`]+'), '~'),
+    (re.compile(r'(?<![\w.~-])/(?:home|Users)/[^/\s"\'`]+'), '~'),
+    (re.compile(r'(?<![\w.~/-])/root(?=/|$)'), '~'),
+    (re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}'), '<email>'),
+]
+
+
+def clean(v):
+    """Drop what identifies the machine or account: home folders, account ids, e-mail addresses.
+    Skill names, descriptions and evidence quotes stay: they are the content of the page."""
+    if isinstance(v, str):
+        for rx, to in CLEAN:
+            v = rx.sub(to, v)
+        return v
+    if isinstance(v, list):
+        return [clean(x) for x in v]
+    if isinstance(v, dict):
+        return {k: clean(x) for k, x in v.items()}
+    return v
+
+
+def write_json(path, d):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+
+
 def vendor_text(fname):
     path = os.path.join(VENDOR, fname)
     with open(path, encoding='utf-8') as f:
@@ -142,7 +178,12 @@ def main():
     ap.add_argument('--cdn', action='store_true', help='load the libraries from pinned CDNs with SRI instead of inlining them')
     ap.add_argument('--artifact', action='store_true',
                     help='page body for the Artifact tool, which wraps it in its own document (default out: skill-graph-artifact.html)')
+    ap.add_argument('--data-only', metavar='OUT', help='write only the cleaned data.json for a copy of the public artifact')
+    ap.add_argument('--public-dir', metavar='DIR', help='write the public template: index.html, data.json (sample), setup.js, theme.css')
     a = ap.parse_args()
+    if a.public_dir:
+        a.cdn, a.data = True, os.path.join(ASSETS, 'public', 'demo.json')
+        a.out = os.path.join(a.public_dir, 'index.html')
 
     work = os.path.abspath(a.work or sgenv.default_work_dir())
     data_path = os.path.abspath(a.data or os.path.join(work, 'data.json'))
@@ -158,7 +199,19 @@ def main():
     if errs:
         sys.exit('data.json does not match the schema:\n  ' + '\n  '.join(errs[:30]) + ('\n  ...' if len(errs) > 30 else ''))
     d['config'] = {'lang': a.lang, 'title': a.title, 'dashboardUrl': a.dashboard_url}
-    payload = json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('<', LT)
+    if a.data_only or a.public_dir:
+        d = clean(d)
+        errs = validate(d)
+        if errs:
+            sys.exit('cleaned data does not match the schema:\n  ' + '\n  '.join(errs[:30]))
+        d['config']['demo'] = bool(a.public_dir)
+        d['config']['built'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    if a.data_only:
+        write_json(a.data_only, d)
+        print(json.dumps({'out': os.path.abspath(a.data_only), 'skills': len(d['skills']), 'links': len(d['links']),
+                          'broken': sum(1 for l in d['links'] if l['target_kind'] == 'missing' and l['type'] != 'mention')}))
+        return
+    payload = '' if a.public_dir else json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('<', LT)
 
     with open(os.path.join(ASSETS, 'graph-template.html'), encoding='utf-8') as f:
         tpl = f.read()
@@ -172,6 +225,13 @@ def main():
     html = fill(html, '<!--SG:VENDOR-FLOW-->', script_tags(['xyflow', 'dagre'], a.cdn))
     if a.artifact:
         html = artifact_body(html)
+    if a.public_dir:
+        html = fill(html, '<script id="sg-data" type="application/json">', '<script id="sg-data" type="application/json" data-src="data.json">')
+        with open(os.path.join(ASSETS, 'public', 'head.html'), encoding='utf-8') as f:
+            html = fill(html, '<title>%s</title>' % page_title, '<title>%s</title>\n%s' % (page_title, f.read().strip()))
+        write_json(os.path.join(a.public_dir, 'data.json'), d)
+        for fn in ('setup.js', 'theme.css'):
+            shutil.copyfile(os.path.join(ASSETS, 'public', fn), os.path.join(a.public_dir, fn))
     html = fill(html, '/*DATA*/', payload)  # last: the data must not be scanned for placeholders
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
